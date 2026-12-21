@@ -178,7 +178,7 @@ function Service.UseCake(player)
  task.spawn(Profiles.Save,player,false)
  return "Cake eaten: 2× energy recovery for 5 minutes."
 end
-function Service.RequestEnergyFudge(player)
+function Service.RequestEnergyFudge(player,onPurchased)
  local definition=GameConfig.Features.EnergyFudge and GameConfig.Features.Energy and GameConfig.EnergyFudge
  if not definition or not player:GetAttribute("ProfileReady") then return end
  if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
@@ -187,6 +187,7 @@ function Service.RequestEnergyFudge(player)
  if not paid then return message end
  player:SetAttribute("EnergyFudge",(player:GetAttribute("EnergyFudge") or 0)+1)
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ if onPurchased then onPurchased(player) end
  task.spawn(Profiles.Save,player,false)
  return "Energy Fudge added to your Bag."
 end
@@ -210,9 +211,9 @@ function Service.RequestDoubleFrame(player)
  if Progression.PlayerLevel(player)<GameConfig.MinersLevel then return "The miners workshop unlocks at level 10." end
  local _,message=Service.BuyWithGems(player,"DoubleFrame");return message
 end
-function Service.RequestDrink(player)
+function Service.RequestDrink(player,onPurchased)
  if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
- local _,message=Service.BuyWithGems(player,"EnergyDrink")
+ local _,message=Service.BuyWithGems(player,"EnergyDrink",nil,onPurchased)
  return message
 end
 function Service.CollectSupply(player,kind)
@@ -253,7 +254,7 @@ function Service.UseHotChocolate(player)
  task.spawn(Profiles.Save,player,false)
 end
 -- Merchant callers validate the encounter and supply the server-authored quote.
-function Service.BuyWithGems(player,kind,amount)
+function Service.BuyWithGems(player,kind,amount,onPurchased)
  local definition=Config.Products[kind]
  if not definition or not definition.GemPrice then return false end
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
@@ -292,6 +293,7 @@ function Service.BuyWithGems(player,kind,amount)
   feedback:FireClient(player,"Gold chest purchased.","CoinPurchase",{Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value})
  end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ if onPurchased then onPurchased(player) end
  task.spawn(Profiles.Save,player,false)
  return true,result
 end
