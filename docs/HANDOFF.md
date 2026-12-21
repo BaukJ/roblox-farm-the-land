@@ -2233,3 +2233,7 @@ The new economy alignment checks and all Luau compilation pass. The Farm suite r
 ## 15 December 2026 - Native total coins leaderboard
 
 The server writes lifetime crop-sale earnings to `FarmTheLand_TotalCoinsEarned_v1` after successful live saves. The native score uses whole coins and is capped below the signed 64-bit limit. The in-game board retains its compressed index for ranking larger totals. Both use the same lifetime earnings metric. Creator Hub settings are in `docs/LEADERBOARDS.md`. Live display requires a published update and a successful live save.
+
+## Seasonal snowfall presentation
+
+Seasonal flakes now drift near outdoor cameras as soft particles. Thin, noncolliding Snow material covers the village meadows, pastures and grass around the market. Crop plots and paths stay clear. The tracked place was rebuilt and its two snow script entries were refreshed without taking ownership of the pre-existing place or landmark edits. In the running desktop Studio session, a temporary client preview showed the new snowfall and grass cover. A temporary roof stopped the emitter and removing it resumed the snowfall. The preview was removed, and the loaded play session was left running. Edit-mode synchronization and mobile review remain pending. No draft save or publication.

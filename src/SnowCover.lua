@@ -1,16 +1,18 @@
--- Seasonal snow resting on outdoor structures. Built on the server from the live map so every player sees the
+-- Seasonal snow resting on open grass and outdoor structures. Built on the server so every player sees the
 -- same cover and it streams with the world. Purely cosmetic: no collision, queries or touches.
 local Season=require(game.ReplicatedStorage.Mining.SnowSeason)
 local Clock=require(game.ReplicatedStorage.Mining.EventClock)
 local Cover={Name='Snow cover',Thickness=.28,Overhang=.08,MinSlope=.5,CheckSeconds=30,PartsPerStep=150}
 local WHITE=Color3.fromRGB(240,246,252)
--- Walkable ground and farmland stay clear; snow belongs on the structures standing on them.
-local GROUND={'^Meadow$','^Pasture$','^Market foundation','^Village square','^Octagonal paving$','^Market step %d+$','^Entrance sign$','^Entrance post$',
- '^Corner turf$','^Entry landing$','^Lower landing$','^Farmers stair %d+$','^Plot %d+$','^PlotSurface$','ShopPad$','^Doorway$'}
+-- Keep paths and farmland clear. Open village grass gets a separate, shallow cover.
+local SNOWY_GRASS={Meadow=true,Pasture=true,['Meadow extension']=true,['Corner turf']=true}
+local GROUND={'^Market foundation','^Village square','^Octagonal paving$','^Market step %d+$','^Entrance sign$','^Entrance post$',
+ '^Entry landing$','^Lower landing$','^Farmers stair %d+$','^Plot %d+$','^PlotSurface$','ShopPad$','^Doorway$'}
 
 local folder;local active=false;local generation=0
 
 local function ground(part)
+ if SNOWY_GRASS[part.Name] then return true end
  for _,pattern in GROUND do if part.Name:match(pattern) then return true end end
  return part.Material==Enum.Material.Neon
 end
@@ -56,6 +58,13 @@ local function slab(into,name,size,frame,shape)
  p.Color=WHITE;p.Material=Enum.Material.Snow;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth
  p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false;p.Parent=into
  return p
+end
+
+local function coverGrass(part,into)
+ -- The top sits just above the turf and follows the original footprint. Paths and
+ -- plot surfaces remain readable, and the underlying walkable part keeps its physics.
+ local thickness=.04
+ slab(into,'Snowy ground',Vector3.new(part.Size.X,thickness,part.Size.Z),part.CFrame*CFrame.new(0,part.Size.Y/2-.005,0))
 end
 
 -- Block parts: one slab on the most upward face, when most of that face is open to the sky.
@@ -147,12 +156,16 @@ local function build(run)
  local into=Instance.new('Folder');into.Name=Cover.Name
  folder=into
  local parts={}
+ into.Parent=workspace
  for _,part in map:GetDescendants() do
-  if part:IsA('BasePart') and part.Anchored and part.Transparency<.9 and part.CanQuery and not ground(part) and not skippedBranch(part,map) and not gateBranch(part,map) then
-   table.insert(parts,part)
+  if part:IsA('BasePart') and part.Anchored and part.Transparency<.9 and part.CanQuery then
+   if SNOWY_GRASS[part.Name] and part:IsA('Part') and part.Shape==Enum.PartType.Block and part.Material==Enum.Material.Grass then
+    coverGrass(part,into)
+   elseif not ground(part) and not skippedBranch(part,map) and not gateBranch(part,map) then
+    table.insert(parts,part)
+   end
   end
  end
- into.Parent=workspace
  for i,part in parts do
   if run~=generation then return end
   if part.Parent then

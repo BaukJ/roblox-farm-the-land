@@ -319,7 +319,7 @@ Gem pack release setup. Configure the three IDs in CommerceConfig.Products. The 
 
 ## Winter snow
 
-SnowSeason (shared) holds the annual date window. SnowCover.Start runs on the server after the map is built, rechecks every 30 seconds and on calendar offset changes, and sets ReplicatedStorage.Mining.SnowSeason. It builds the Workspace `Snow cover` folder from the live map over several frames and destroys it off-season. Its GROUND list keeps walkable ground and farmland clear. Snowfall.client spawns flakes and ground balls only while the SnowSeason attribute is true. Ground balls live in Workspace `Local ground snow`, using fixed per-cell seeds so a revisited patch looks the same. Their count is bounded by GROUND_RADIUS, KEEP and PER_CELL, not by map size. Tune flakes and ground balls with the constants at the top of Snowfall.client and cover with the Cover table in SnowCover. To disable snow without a date change, delete the `require(script.Parent.SnowCover).Start()` line in Server.server.
+SnowSeason (shared) holds the annual date window. SnowCover.Start runs on the server after the map is built, rechecks every 30 seconds and on calendar offset changes, and sets ReplicatedStorage.Mining.SnowSeason. It builds the Workspace `Snow cover` folder from the live map over several frames and destroys it off-season. `SNOWY_GRASS` selects the village grass that gets a thin Snow material layer, and `GROUND` keeps paths and farmland clear. Snowfall.client runs one world-space particle emitter near each outdoor camera. It clears particles under roofs, on camera jumps and when the season ends. Tune the emitter in Snowfall.client and structural cover in the Cover table in SnowCover.
 
 ## Jingles the Elf and candy crops
 
