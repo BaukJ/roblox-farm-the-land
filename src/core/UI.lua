@@ -1,5 +1,6 @@
 local Input=game:GetService("UserInputService")
 local GuiService=game:GetService("GuiService")
+local TweenService=game:GetService("TweenService")
 local UI={}
 local hudOptions=require(game:GetService("ReplicatedStorage"):WaitForChild("Mining"):WaitForChild("HudOptions"))
 UI.ShopPanelTransparency=.1
@@ -301,12 +302,27 @@ function UI.Text(parent,text,size,position,fontSize)
  v.TextSize=fontSize or 15; v.TextColor3=UI.Colors.Text; v.TextWrapped=true; v.BackgroundTransparency=1; v.Parent=parent
  UI.BindGold(v);return v
 end
+local buttonFlashTime=TweenInfo.new(.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
 function UI.Button(parent,text,size,position,callback)
  local b=Instance.new("TextButton"); b.Size=size; b.Position=position or UDim2.new(); b.Text=text; b.Font=Enum.Font.GothamBold
  b.TextSize=15; b.TextWrapped=true; b.TextColor3=UI.Colors.Text; b.BackgroundColor3=UI.Colors.Row; b.Parent=parent
  local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,7); c.Parent=b
  UI.BindGold(b)
- if callback then b.Activated:Connect(callback) end
+ local flash,tween
+ b.Activated:Connect(function(...)
+  if not flash then
+   flash=Instance.new("Frame");flash.Name="ButtonFlash";flash.Size=UDim2.fromScale(1,1)
+   flash.BackgroundColor3=UI.Colors.Text
+   flash.Active=false;flash.Interactable=false;flash.Selectable=false
+   c:Clone().Parent=flash;flash.Parent=b
+   tween=TweenService:Create(flash,buttonFlashTime,{BackgroundTransparency=1})
+  end
+  tween:Cancel()
+  flash.ZIndex=b.ZIndex+1
+  flash.BackgroundTransparency=.78
+  tween:Play()
+  if callback then callback(...) end
+ end)
  return b
 end
 function UI.Row(parent,height)

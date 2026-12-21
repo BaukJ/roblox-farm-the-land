@@ -143,7 +143,17 @@ local function updateHeader()
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
 end
-refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
+local refreshQueued=false
+refresh=function()
+ if not mode or refreshQueued then return end
+ refreshQueued=true
+ task.defer(function()
+  refreshQueued=false
+  if not mode then return end
+  updateHeader()
+  for _,fn in ipairs(refreshers) do fn() end
+ end)
+end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
@@ -1061,7 +1071,9 @@ local function drawSpot()
  if available==0 then labelRow("No miners in your bag. Build one at the miners shop.",54) end
  UI.Button(footer,"Close [F] • Walk up to installed miners to collect",UDim2.fromScale(1,1),nil,function() open(nil) end)
 end
+local renderRevision=0
 render=function()
+ renderRevision+=1
  levelLock.Visible=false
  if farmersLocked then farmersLocked.Visible=false end
  farmSellAction=nil; refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
@@ -1117,17 +1129,18 @@ render=function()
    Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
  elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" or mode=="Items" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
+ if footer.Visible and not footer:FindFirstChildWhichIsA("GuiObject") then
+  footer.Visible=false
+  body.Size=UDim2.new(1,-24,1,-54)
+ end
 end
-local scrollRenderRevision=0
 local function renderPreservingScroll()
  local position=body.CanvasPosition
- local previousMode=mode
- scrollRenderRevision+=1
- local revision=scrollRenderRevision
  render()
+ local revision=renderRevision
  task.defer(function()
   RunService.Heartbeat:Wait()
-  if revision~=scrollRenderRevision or mode~=previousMode or not panel.Visible then return end
+  if revision~=renderRevision or not panel.Visible then return end
   local maximum=body.AbsoluteCanvasSize-body.AbsoluteSize
   body.CanvasPosition=Vector2.new(math.clamp(position.X,0,math.max(0,maximum.X)),
    math.clamp(position.Y,0,math.max(0,maximum.Y)))
@@ -1384,15 +1397,20 @@ RunService.Heartbeat:Connect(function(dt)
  -- Keep the periodic work only for the warehouse upgrade button's pulse.
  if mode=="Warehouse" or mode=="WarehouseUpgrades" then updateHeader() end
 end)
-local queued=false
-local binRevision
+local queuedRevision
+local function scheduleRender()
+ local revision=renderRevision
+ if queuedRevision==revision then return end
+ queuedRevision=revision
+ task.defer(function()
+  if revision==renderRevision then renderPreservingScroll() end
+ end)
+end
 task.spawn(function()
  local contents=remotes:WaitForChild('SharedBinContents',15)
  if not contents then return end
  local function updated()
-  if mode=='SharedBin' and not binRevision then
-   binRevision=true;task.defer(function()binRevision=false;render()end)
-  end
+  if mode=='SharedBin' and binPage~='Bag' then scheduleRender() end
  end
  contents:GetAttributeChangedSignal('Revision'):Connect(updated)
  local function added(row)row.AttributeChanged:Connect(updated);updated()end
@@ -1401,8 +1419,7 @@ task.spawn(function()
 end)
 local function changed(structural)
  if structural and (mode=="SharedBin" or mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
-  if queued then return end; queued=true
-  task.defer(function() queued=false; render() end)
+  scheduleRender()
  else refresh() end
 end
 for _,folder in ipairs({bag,warehouse,miners,farmBag}) do
@@ -1453,7 +1470,12 @@ player:GetAttributeChangedSignal("FarmerRank"):Connect(function() if farmMode an
 if farmMode then
  player:GetAttributeChangedSignal("AdminEnabled"):Connect(function() if mode=="Farmers" then render() end end)
 end
-player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" or mode=="SharedBin" then render() else refresh() end end)
+local lastLevel=Progression.PlayerLevel(player)
+player:GetAttributeChangedSignal("XP"):Connect(function()
+ local level=Progression.PlayerLevel(player)
+ if level~=lastLevel and (mode=="Miners" or mode=="Pickaxes" and not farmMode or mode=="HalloweenLocked" or mode=="SharedBin") then scheduleRender() end
+ lastLevel=level
+end)
 player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
 player:GetAttributeChangedSignal("RebirthEarned"):Connect(function()
  -- Farmer sales raise RebirthEarned. Crop tiles do not depend on it, so leave
