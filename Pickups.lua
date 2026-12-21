@@ -48,7 +48,7 @@ function Pickups.Bind(pile,collect)
 	end)
 	pile.Destroying:Connect(function() connection:Disconnect() end)
 end
-function Pickups.SpawnVillageCoin()
+function Pickups.SpawnVillageCoin(onCollected)
  local map=workspace:FindFirstChild(Config.WorldName)
  local floor=map and map:FindFirstChild(Config.CoinFloor,true)
  if not floor then return end
@@ -67,16 +67,22 @@ function Pickups.SpawnVillageCoin()
    local visual=Instance.new("Part");visual.Name="Coin";visual.Shape=Enum.PartType.Cylinder;visual.Size=Vector3.new(.25,1.4,1.4)
    visual.CFrame=coin.CFrame*CFrame.Angles(0,0,math.pi/2);visual.Anchored=true;visual.CanCollide=false
    visual.Color=Color3.fromRGB(255,201,55);visual.Material=Enum.Material.Metal;visual.Parent=coin
-   coin:SetAttribute("CoinValue",Config.FarmCoinScale or 1);coin.Parent=map;Pickups.Bind(coin);return coin
+   coin:SetAttribute("CoinValue",Config.FarmCoinScale or 1);coin.Parent=map
+   Pickups.Bind(coin,onCollected and function(player,pile)
+    if not Pickups.Collect(player,pile) then return false end
+    onCollected(player)
+    return true
+   end)
+   return coin
   end
  end
 end
-function Pickups.Start()
+function Pickups.Start(onVillageCoinCollected)
  local elapsed=0
  game:GetService("RunService").Heartbeat:Connect(function(dt)
   if #Players:GetPlayers()==0 then elapsed=0;return end
   elapsed+=dt
-  if elapsed>=60 then elapsed-=60;Pickups.SpawnVillageCoin() end
+  if elapsed>=60 then elapsed-=60;Pickups.SpawnVillageCoin(onVillageCoinCollected) end
  end)
 end
 return Pickups
