@@ -43,4 +43,4 @@ Optional Cake support added to shared core for Farm the Land: requires `Config.F
 
 - Share short-burst request admission through RequestBudget.New. PurchaseRate still uses the same purchase limits. UI.FlashButton can acknowledge controls that act on press or are driven by keyboard and touch bindings, including the farm action button.
 
-- Energy Fudge is an optional shared consumable. Enable Config.Features.EnergyFudge and provide Config.EnergyFudge with Price and Restore. Wire the purchase, equip and use actions in the game server and expose the item in its shop. Inventory, toolbelt, profile, bins, death chests and consumption effects are shared.
+- Energy Fudge is an optional shared consumable. Enable Config.Features.EnergyFudge and provide Config.EnergyFudge with GemPrice and Restore. Wire the purchase, equip and use actions in the game server and expose the item in its shop. Inventory, toolbelt, profile, bins, death chests and consumption effects are shared.

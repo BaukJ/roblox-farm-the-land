@@ -15,12 +15,17 @@ Rules.Supplies={
 	{Id="Cake",Name="Cake",Icon="Cake"},
 }
 
-local function supplySlot(index)
+local fudgeSlots={[7]=true,[19]=true,[28]=true}
+local function rotatingSupplySlot(index)
 	return index>=5 and index%3==2
 end
 
 local function reward(index,kind)
-	if kind~="FullBag" and supplySlot(index) then
+	if kind=="Delivery" then return nil end
+	if kind~="FullBag" and fudgeSlots[index] then
+		return {Item="EnergyFudge",Name="Energy Fudge",Icon="EnergyFudge"}
+	end
+	if kind~="FullBag" and rotatingSupplySlot(index) then
 		local supply=Rules.Supplies[((index-5)/3)%#Rules.Supplies+1]
 		return {Item=supply.Id,Name=supply.Name,Icon=supply.Icon}
 	end
@@ -59,7 +64,7 @@ function Rules.Next(index,context,rows,previousKind)
 		local option=rotation[(index+step-1)%#rotation+1]
 		if candidates[option] and not occupied[option] then
 			kind=option
-			if option~="FullBag" or not supplySlot(index) then break end
+			if option~="FullBag" or not (fudgeSlots[index] or rotatingSupplySlot(index)) then break end
 		end
 	end
 	if not kind then return end

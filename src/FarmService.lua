@@ -29,6 +29,7 @@ local Sprint = require(script.Parent.SprintService)
 local Shop = require(script.Parent.ShopService)
 local Quests = require(script.Parent.QuestService)
 local ExtraQuests=require(script.Parent.FarmExtraQuests)
+local FarmSale=require(script.Parent.FarmSale)
 local Visual = require(script.Parent.FarmVisuals)
 local Market = require(script.Parent.FarmMarket)
 local FarmGateVisuals=require(game.ReplicatedStorage.Mining.FarmGateVisuals)
@@ -318,12 +319,6 @@ end
 local function addLegacy(data,field,id,count)
 	data[field]=type(data[field])=="table" and data[field] or {}
 	data[field][id]=(data[field][id] or 0)+count
-end
-
-local function legacyUnitPrice(data,crop)
-	local price=Config.FarmPerennialPrices[crop.Id]
-	return math.round((price.LegacySell or price.Sell)*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
-		*gateMultiplier(data,crop,"Sell")
 end
 
 local function logTutorial(p, data)
@@ -845,6 +840,7 @@ function Farms.StartItemSpawns(map)
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
 			if id=="CoinPile" then return "Pile of coins" end
+			if id=="EnergyFudge" then return "Energy Fudge" end
 			local tool=cans[id] or clearingTools[id]
 			return tool and tool.Name or id=="SuperBoosts" and sweetName or id=="TenGems" and "10 Gems" or tostring(id)
 		end,
@@ -893,6 +889,8 @@ function Farms.StartItemSpawns(map)
 						part.Anchored=false
 					end
 				end
+			elseif id=="EnergyFudge" and Config.Features.EnergyFudge then
+				root=require(Shared.EnergyFudgeModel).Add(model,CFrame.new(),1.3,false)
 			elseif id=="TenGems" then
 				root=SiloGem.Build(model)
 			elseif id=="CoinPile" then
@@ -921,12 +919,13 @@ function Farms.StartItemSpawns(map)
 				return true,"You got 10 Gems."
 			end
 			local tool=cans[id] or clearingTools[id]
-			if not tool and id~="SuperBoosts" then return false end
+			local fudge=id=="EnergyFudge" and Config.Features.EnergyFudge
+			if not tool and id~="SuperBoosts" and not fudge then return false end
 			if space(p)<1 then return false,"Your Bag is full." end
-			if id=="SuperBoosts" then
+			if id=="SuperBoosts" or fudge then
 				p:SetAttribute(id,(p:GetAttribute(id) or 0)+1)
 				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-				return true,"You got a Super-boost sweet."
+				return true,fudge and "You got Energy Fudge." or "You got a Super-boost sweet."
 			end
 			local uses=math.random(3,5)
 			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
@@ -1818,10 +1817,9 @@ function Farms.Sell(p,id,quantity)
 		stock.Value-=amount
 		count+=amount
 		if crop.Category=="Grains" and not crop.Candy then ExtraQuests.Record(data,"SellGrains",amount) end
-		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*gateMultiplier(data,crop,"Sell")
-		local legacy=crop.UnlockPrice and takeLegacy(data,"LegacyProduce",cropId,amount) or 0
-		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
-		if legacy>0 then total+=Catalog.SaleAmount(legacyUnitPrice(data,crop),legacy,data.GlobalSaleRank) end
+		local price,legacy=FarmSale.Quote(data,crop,amount)
+		if legacy>0 then takeLegacy(data,"LegacyProduce",cropId,legacy) end
+		total+=price
 		if Tutorial.Sold(data,cropId,amount) then completed=true end
 	end
 	if count==0 then
@@ -2321,7 +2319,7 @@ farmerSell=function(runtime,farmerId)
 			saveCandy=true
 		else
 			local unitPrice
-			if load.LegacyPrice and crop.UnlockPrice then unitPrice=legacyUnitPrice(data,crop)
+			if load.LegacyPrice and crop.UnlockPrice then unitPrice=FarmSale.LegacyUnitPrice(data,crop)
 			else
 				unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
 				unitPrice*=gateMultiplier(data,crop,"Sell")

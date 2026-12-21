@@ -1,6 +1,7 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Rules=require(Shared.FarmExtraQuestRules)
+local Catalog=require(Shared.FarmCatalog)
 local View={}
 local gold=Color3.fromHex("F4CF80")
 local mint=Color3.fromHex("A8D3A9")
@@ -111,7 +112,8 @@ function View.Build(card,claim,back)
 			cell.Fill.Size=UDim2.fromScale(math.min(1,quest.Progress/quest.Target),1)
 			cell.Progress.Text=quest.Detail or quest.Progress.." / "..quest.Target
 			local ready=questReady(quest)
-			local reward=quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
+			local reward=quest.Reward.Coins and UI.GoldText("◉ "..Catalog.FormatCoins(quest.Reward.Coins))
+				or quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
 			local verb=quest.Delivery and "Give • " or "Claim • "
 			cell.Button.Text=quest.Progress>=quest.Target and quest.NeedsRoom and "Make Bag space" or (ready and verb or "")..reward
 			cell.Button.Interactable=ready

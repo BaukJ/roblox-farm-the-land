@@ -336,6 +336,7 @@ end
 table.insert(spawnItems,"TenGems")
 table.insert(spawnItems,"CoinPile")
 table.insert(spawnItems,"SuperBoosts")
+table.insert(spawnItems,"EnergyFudge")
 table.insert(spawnItems,"MacheteUses")
 table.insert(spawnItems,"AxeUses")
 local spawnWeights={
@@ -344,6 +345,7 @@ local spawnWeights={
 	TenGems=2,
 	CoinPile=4,
 	SuperBoosts=3,
+	EnergyFudge=3,
 	MacheteUses=.5,
 	AxeUses=.1,
 }
@@ -377,7 +379,7 @@ Config.Bread.RecoveryMultiplier=1.5
 Config.Features.Cake=true
 Config.FarmCake={Price=10000,Uses=3,RecoveryMultiplier=2,Duration=300,RequiredRebirths=3}
 Config.Features.EnergyFudge=true
-Config.EnergyFudge={Price=500,Restore=50}
+Config.EnergyFudge={GemPrice=20,Restore=50}
 local upgradeRanks={}
 local earlyUnlocks={BagCapacity={0,1,12},Run={0,3,7,11},Endurance={0,3,5,7,9},Recovery={2,5,10}}
 local gatedRankTotal=0

@@ -205,16 +205,17 @@ local function run(Service)
  print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')
 
  GameConfig.Features.Energy=true
- GameConfig.EnergyFudge={Price=500,Restore=50}
+ GameConfig.EnergyFudge={GemPrice=20,Restore=50}
  p.leaderstats.Cash.Value=1100
+ p:SetAttribute("Gems",45)
  assert(not Service.RequestEnergyFudge(p),"Feature-disabled worlds cannot sell fudge")
  GameConfig.Features.EnergyFudge=true
  near=false;Service.RequestEnergyFudge(p)
  near=true;capacity=Rules.BagUsed(p);Service.RequestEnergyFudge(p)
- assert(p.leaderstats.Cash.Value==1100 and not p:GetAttribute("EnergyFudge"),"Range and Bag checks precede charging")
+ assert(p:GetAttribute("Gems")==45 and not p:GetAttribute("EnergyFudge"),"Range and Bag checks precede charging")
  capacity=100
  Service.RequestEnergyFudge(p);Service.RequestEnergyFudge(p);Service.RequestEnergyFudge(p)
- assert(p:GetAttribute("EnergyFudge")==2 and p.leaderstats.Cash.Value==100,"One sweet per paid purchase")
+ assert(p:GetAttribute("EnergyFudge")==2 and p:GetAttribute("Gems")==5 and p.leaderstats.Cash.Value==1100,"One sweet per paid Gem purchase")
  Sprint.Drink=function(player,amount)
   local before=player:GetAttribute("Energy")
   assert(amount==50,"Server uses the configured energy refill")

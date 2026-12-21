@@ -16,7 +16,7 @@ Bushes and trees use the Buy field as their unlock price for each rebirth, Plant
 
 ## Farm item upgrade prices
 
-Energy Fudge costs 500 coins at the Items stall. One piece restores up to 50 energy instantly.
+Energy Fudge costs 20 Gems at the Items stall. One piece restores up to 50 energy instantly. Extra Quest crop deliveries award twice the Sell stall value of the batch.
 
 Coin upgrades retain their starting prices. The final rank costs 20 trillion for Bag Capacity, 4 quintillion for Run, 2 trillion for Endurance and 200 billion for Recovery, before rounding. Second bag ranks cost Gems. Bread costs 200 coins and Cake costs 10,000 coins, with Cake unlocked at three rebirths.
 
@@ -160,13 +160,13 @@ The HUD shows Gems to the left of coins. Clicking Gems or attempting an unafford
 
 Watering cans, in shop order: Watering Can 1.5× for 1 minute, 20 uses; Large 1.6×, 2 minutes, 50 uses; Copper Bloom 1.6×, 4 minutes, 100; Frostglass 2×, 4 minutes, 150; Jade Lotus 2×, 5 minutes, 200; Emberforge 4×, 2 minutes, 250 (a deliberate burn-quick can that breaks the rising-multiplier rule); Lavender Mist 3×, 7 minutes, 300; Sunspire 4.5×, 6 minutes, 350; Stormcoil 6×, 7 minutes, 400; Aurora 10×, 10 minutes, 500. Uses rise in rounded steps and the seasonal Christmas can is unchanged.
 
-Each of the eight silo spawn points averages one item every hour and holds up to two. Each independently has a 50% chance to spawn one item at server startup. The weighted pool includes the first five shop cans through Jade Lotus, a 10-Gem pickup, the Machete, the Axe and one Super-boost sweet. The sweet has weight 3 out of 15.6, or 19.23% per spawn. Spawned tools carry 3–5 uses. This is a free, randomized supply source and Gem reward alongside the regular shop economy.
+Each of the eight silo spawn points averages one item every hour and holds up to two. Each independently has a 50% chance to spawn one item at server startup. The pool includes the first five shop cans through Jade Lotus, a 10-Gem pickup, a coin pile, the Machete, the Axe, a Super-boost sweet and Energy Fudge. Each sweet has weight 3 out of 22.6. Spawned tools carry 3–5 uses.
 
 Pip the pedlar visits for the first 30 minutes of every hour. He trades one of the first five cans for a stack of one crop (5, 8, 10, 12 or 15) and sells a second, any can, at half the Gem price. The hour picks both offers, so every player sees the same. Coins on the village floor are worth 1.
 
 Farm rocks: each ledge has one covered square for every six plots (rounded up); clearing costs 20 Gems per square times the ledge number, and a 2x2 boulder (ledge 5 and up) is four squares.
 
-Farm energy: running drains it, benches restore it ten times faster; Endurance and Recovery are coin upgrades beside Bag and Run. At the Items stall, Bread costs 200 coins and grants 1.5× recovery for one minute (one use); Energy drinks cost 100 Gems and instantly refill energy (four uses); Cake costs 10,000 coins, has three uses, grants 2× recovery for five minutes, and unlocks at three rebirths. Machete and Axe cost 200 and 400 Gems respectively and come with 10 uses when purchased.
+Running drains farm energy, and benches restore it ten times faster. Endurance and Recovery are coin upgrades beside Bag and Run. At the Items stall, Bread costs 200 coins and grants 1.5× recovery for one minute with one use. Energy Drinks cost 200 Gems and instantly refill energy with four uses. Cake costs 10,000 coins, has three uses, grants 2× recovery for five minutes, and unlocks at three rebirths. Machete and Axe cost 200 and 400 Gems respectively and come with 10 uses when purchased.
 
 Farmer slots (Rebirth shop): up to 20 active farmers. Extra slots cost 3, 9, 27, 81, 243 Rebirth Tokens, then five times more each (1,215 ... about 1.5 trillion for the twentieth). Rounded first-hire prices are 25k, 200k, 1.5m, 12.5m, 100m and 800m coins. Each farmer's wage every five online minutes is one fifth of the tier's base hire price. Each farmer type has separate salary and purchase reductions, each capped at 50% in 5% steps. The four bag upgrades increase capacity from one to five harvests. All three upgrade types start at 5 Rebirth Tokens for Farmhands, double for each subsequent farmer type and double per rank.
 

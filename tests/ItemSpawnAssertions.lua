@@ -3,7 +3,7 @@ if Config.Features.ItemSpawnPoints then
 	local expectedWeights={
 		WateringCanUses=4,LargeWateringCanUses=3,CopperBloomWateringCanUses=1,
 		FrostglassWateringCanUses=1,JadeLotusWateringCanUses=1,TenGems=2,
-		MacheteUses=.5,AxeUses=.1,SuperBoosts=3,CoinPile=4,
+		MacheteUses=.5,AxeUses=.1,SuperBoosts=3,EnergyFudge=3,CoinPile=4,
 	}
 	for index,point in Config.ItemSpawnPoints.Points do
 		assert(Rules.ValidPoint(point))

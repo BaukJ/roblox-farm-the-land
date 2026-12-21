@@ -1,3 +1,9 @@
+## 21 December 2026 - Food prices and Extra Quest rewards
+
+Food sells Energy Drinks for 200 Gems and Energy Fudge for 20. Fudge is also a prize on selected Extra Quests and a weight-3 silo pickup. All crop delivery cards pay twice the sale value of the batch. Current bonuses and legacy produce prices apply, and any wallet overflow is saved as coin credit.
+
+Core, Farm and the place build passed. A disposable Studio profile bought both foods for 220 Gems total. Desktop and Galaxy A06 landscape checks verified the food labels, Fudge info and journal rewards. Both input modes claimed Fudge and traded 10 boosted Wheat for 140 coins. Each delivery paid once across repeated claims. A normal silo prompt granted a piece, and the pickup reward rejected a full Bag. Studio returned to Edit with the default viewport and the fixture removed.
+
 ## 21 December 2026 - Energy Fudge
 
 Items → Food sells Energy Fudge for 500 coins per piece. A piece occupies one Bag slot and restores up to 50 energy instantly. The info page is available from the shop and Bag. The wrapped fudge model also appears in hand and during the confirmed eating effect.

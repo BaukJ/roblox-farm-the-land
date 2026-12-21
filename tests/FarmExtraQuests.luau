@@ -8,7 +8,9 @@ local core={
 	FarmExtraQuestRules=rules,
 	Rules={BagUsed=function(p)return p.Used end},
 	Progression={Capacity=function(p)return p.Capacity end},
-	FarmCatalog={Crops={Wheat={Id="Wheat",Category="Grains"}}},
+	FarmCatalog={Crops={Wheat={Id="Wheat",Category="Grains"}},FormatCoins=tostring},
+	Config={CashMax=10^6},
+	FarmSale={Quote=function(data,crop,n) assert(crop.Id=="Wheat");return data.SellPrice*n end},
 	DailyRewards={Day=function(now)return math.floor(now/86400) end},
 	ProfileStore={GrantReward=function(_,grant) if grant() then grants+=1;return true end;return false end},
 }
@@ -20,10 +22,10 @@ setfenv(chunk,setmetatable({
 },{__index=getfenv()}))
 local extra=chunk()
 local attrs={Gems=0}
-local p={Used=0,Capacity=30,FarmBag={FindFirstChild=function(_,key)assert(key=="Produce:Wheat");return stock end}}
+local p={Used=0,Capacity=30,leaderstats={Cash={Value=0}},FarmBag={FindFirstChild=function(_,key)assert(key=="Produce:Wheat");return stock end}}
 function p:GetAttribute(key)return attrs[key]end
 function p:SetAttribute(key,value)attrs[key]=value end
-local data={Crops={}}
+local data={Crops={},SellPrice=5}
 local availability={Grains=1,Capacity=30,Delivery={{Id="Wheat",Name="wheat",Target=50}}}
 local function context()return availability end
 local function take(id,n) assert(id=="Wheat" and stock.Value>=n);stock.Value-=n;p.Used-=n end
@@ -38,18 +40,27 @@ for _,row in state.Rows do
 	if row.Crop then delivery=row end
 end
 assert(delivery and delivery.Target==30)
+delivery.Reward={Gems=3}
+extra.Sync(p,data)
+for _,row in serde.decode("json",attrs.ExtraQuestJournal).Rows do
+	if row.Id==delivery.Id then assert(row.Reward.Coins==300 and not row.Reward.Gems,"Existing cards use the cash quote") end
+end
 stock.Value=29;p.Used=29
 claim(delivery.Id)
 assert(stock.Value==29 and state.Completed==0,"An incomplete hand-in spends nothing")
 stock.Value=30;p.Used=30
 claim(delivery.Id,day-1)
 assert(stock.Value==30 and state.Completed==0,"Stale cards cannot claim a current quest")
+data.SellPrice=6
+p.leaderstats.Cash.Value=core.Config.CashMax-100
 claim(delivery.Id)
 local gems=attrs.Gems
-assert(gems>0 and stock.Value==0 and state.Completed==1 and #state.Rows==3 and state.Next==5)
+assert(gems==0 and p.leaderstats.Cash.Value==core.Config.CashMax and attrs.GoldCredit==260)
+assert(stock.Value==0 and state.Completed==1 and #state.Rows==3 and state.Next==5)
 assert(state.Rows[3].Kind~="Delivery","A hand-in cannot immediately release another delivery")
 claim(delivery.Id)
-assert(attrs.Gems==gems and stock.Value==0 and state.Completed==1)
+assert(attrs.Gems==gems and attrs.GoldCredit==260 and stock.Value==0 and state.Completed==1)
+p.leaderstats.Cash.Value=0
 
 local advanced={Grains=4,Capacity=60,Trees=true,Bushes=true,WateringUses=18,MixedCrops=true,
 	Delivery={{Id="Wheat",Name="wheat",Target=50},{Id="Apple",Name="apples",Target=20}}}
@@ -67,18 +78,25 @@ while #state.Rows>0 do
 	if not quest.Crop then quest.Progress=quest.Target end
 	local previous=state.Completed
 	if quest.Crop then stock.Value=quest.Target;p.Used=quest.Target else p.Used=0 end
-	if quest.Reward.Item and not quest.Crop then
+	local item=quest.Reward and quest.Reward.Item
+	if item then
 		p.Used=p.Capacity
 		claim(quest.Id)
 		assert(state.Completed==previous,"A full Bag leaves a supply reward available")
 		p.Used=0
 	end
-	if quest.Reward.Item then supplyKinds[quest.Reward.Item]=true end
+	if item then supplyKinds[item]=true end
 	claim(quest.Id)
 	assert(state.Completed==previous+1)
 	assert(#state.Rows==math.min(3,rules.Total-state.Completed))
 end
-assert(state.Completed==30 and supplyKinds.Bread and supplyKinds.Cake and supplyKinds.EnergyDrinks and supplyKinds.SuperBoosts)
+assert(state.Completed==30 and supplyKinds.EnergyFudge and attrs.EnergyFudge>=2)
+local advancedSupplies={}
+for i=1,rules.Total do
+	local reward=rules.Next(i,advanced,{}).Reward
+	if reward and reward.Item then advancedSupplies[reward.Item]=true end
+end
+assert(advancedSupplies.Bread and advancedSupplies.Cake and advancedSupplies.EnergyDrinks and advancedSupplies.SuperBoosts and advancedSupplies.EnergyFudge)
 gems=attrs.Gems
 claim("Finale");claim("Finale")
 assert(attrs.Gems==gems+100 and state.FinalClaimed)
@@ -95,6 +113,7 @@ assert(data.ExtraQuests.Completed==0 and #data.ExtraQuests.Rows==3)
 local nextDay=data.ExtraQuests
 stock.Value=5;p.Used=5
 local balance=attrs.Gems
+local wallet=p.leaderstats.Cash.Value
 local _,first=extra.CompleteNext(p,data)
 local _,second=extra.CompleteNext(p,data)
 assert(first and second and nextDay.Rows[1].Progress==nextDay.Rows[1].Target)
@@ -102,5 +121,5 @@ local adminDelivery=nextDay.Rows[2]
 assert(adminDelivery.Crop=="Wheat" and adminDelivery.Progress==adminDelivery.Target)
 assert(stock.Value==5 and attrs.Gems==balance and nextDay.Completed==0,"Admin completion moves no produce and grants no reward")
 claim(adminDelivery.Id)
-assert(stock.Value==5 and attrs.Gems==balance+adminDelivery.Reward.Gems and nextDay.Completed==1)
+assert(stock.Value==5 and attrs.Gems==balance and p.leaderstats.Cash.Value==wallet+2*data.SellPrice*adminDelivery.Target and nextDay.Completed==1)
 print("PASS: extra opt-in, adaptive options, three-at-a-time progression, hand-ins, all rewards, and next-day reset")

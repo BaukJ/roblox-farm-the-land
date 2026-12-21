@@ -4,8 +4,10 @@ local Rules=require(Shared.FarmExtraQuestRules)
 local Inventory=require(Shared.Rules)
 local Progression=require(Shared.Progression)
 local Catalog=require(Shared.FarmCatalog)
+local Config=require(Shared.Config)
 local Daily=require(Shared.DailyRewards)
 local Profiles=require(script.Parent.ProfileStore)
+local Sale=require(script.Parent.FarmSale)
 local Extra={}
 
 local function today(data)
@@ -51,6 +53,13 @@ local function deliveryCrop(quest)
 	if quest.Progress<quest.Target then return quest.Crop end
 end
 
+local function rewardFor(data,quest)
+	if quest.Kind=="Delivery" then
+		return {Coins=2*Sale.Quote(data,Catalog.Crops[quest.Crop],quest.Target)}
+	end
+	return quest.Reward
+end
+
 local function progress(player,quest,kinds,grain,perennial)
 	local crop=deliveryCrop(quest)
 	if crop then
@@ -79,9 +88,10 @@ function Extra.Sync(player,data)
 	for _,quest in state.Rows do
 		local now=progress(player,quest,kinds,grain,perennial)
 		local crop=deliveryCrop(quest)
-		local needsRoom=quest.Reward.Item~=nil and used-(crop and quest.Target or 0)>=capacity
+		local reward=rewardFor(data,quest)
+		local needsRoom=reward.Item~=nil and used>=capacity
 		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
-			Reward=quest.Reward,Delivery=crop~=nil,NeedsRoom=needsRoom,
+			Reward=reward,Delivery=crop~=nil,NeedsRoom=needsRoom,
 			Detail=quest.Kind=="FullBag" and now<quest.Target and ("Bag "..used.." / "..capacity) or nil})
 	end
 	local value=Http:JSONEncode({Day=state.Day,Rows=rows,Completed=state.Completed,FinalClaimed=state.FinalClaimed})
@@ -155,7 +165,8 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 				return false
 			end
 			local crop=deliveryCrop(quest)
-			if quest.Reward.Item and used-(crop and quest.Target or 0)>=capacity then
+			local reward=rewardFor(data,quest)
+			if reward.Item and used>=capacity then
 				message="Make room in your Bag for the reward."
 				return false
 			end
@@ -172,11 +183,20 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 				table.insert(state.Rows,nextQuest)
 				state.Next+=1
 			end
-			gems=quest.Reward.Gems
-			if quest.Reward.Item then
-				local item=quest.Reward.Item
+			gems=reward.Gems
+			if reward.Coins then
+				local cash=player.leaderstats.Cash
+				local paid=math.min(reward.Coins,math.max(0,Config.CashMax-cash.Value))
+				cash.Value+=paid
+				local overflow=reward.Coins-paid
+				if overflow>0 then
+					player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+overflow)
+				end
+				message="You got ◉ "..Catalog.FormatCoins(reward.Coins).."."
+			elseif reward.Item then
+				local item=reward.Item
 				player:SetAttribute(item,(player:GetAttribute(item) or 0)+1)
-				message="You got "..quest.Reward.Name.."."
+				message="You got "..reward.Name.."."
 			end
 		end
 		if gems then
