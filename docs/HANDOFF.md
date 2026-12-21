@@ -1,3 +1,9 @@
+## 21 December 2026 - Responsive shop purchases
+
+Repeat purchases use one shared server budget for bursts of up to eight requests, replenished at five per second. Each request still runs the existing transaction checks. Shared buttons flash on activation. Shop balance updates are grouped, list updates preserve scroll, and empty footers give the content more room.
+
+Core and Farm suites and the place build passed. Desktop Studio registered five rapid Wheat clicks and five purchases, compared with two purchases before the fix. Samsung Galaxy A06 landscape simulation registered five Wheat taps and five Bread taps as five purchases each. A 20-coin balance bought two Wheat, and swiping a crop card scrolled without a purchase. Tests used disposable profiles and the existing network profile at about 155–170 ms measured ping. Studio returned to Edit with its default viewport. The existing local world and landmarks edits were preserved.
+
 ## 20 December 2026 - Complete next quest admin control
 
 The Admin button completes the first unfinished daily objective, then the first unfinished active Extra Quest once the daily objectives are done. Rewards still use the journal claim buttons. Admin-completed deliveries leave produce untouched. The existing bulk daily completion button is also available.

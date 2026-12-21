@@ -1,5 +1,6 @@
 -- Farm the Land: the shared base configuration plus Farm's own settings.
 local Config=require(script.Parent.BaseConfig)
+Config.RepeatableShopPurchases={FarmSeed=true,BuyWateringCan=true,BuyFarmClearingTool=true,JinglesBuy=true}
 local farm={
  FarmMode=true,
  FarmExtraQuests=true,

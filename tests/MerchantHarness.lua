@@ -102,9 +102,9 @@ local function run(Service)
  unready.Attributes.ProfileReady=false;Service.Request(unready,'BuyTorch',pedlar.Id)
  assert(torchCalls==0,'Discount requires a live nearby dialogue and ready profile')
  Service.Request(torchBuyer,'BuyTorch',pedlar.Id);Service.Request(torchBuyer,'BuyTorch',pedlar.Id)
- assert(torchCalls==1,'Pedlar torch discount routes once and respects cooldown')
+ assert(torchCalls==2,'Rapid torch purchases each route through the pedlar discount')
  local wrong=Service.Spawn('Dwarf',10000);local wrongBuyer=player(3);wrongBuyer.Root.Position=wrong.Position;list={wrongBuyer};Service.Step(0,10000)
- Service.Request(wrongBuyer,'BuyTorch',wrong.Id);assert(torchCalls==1,'Dwarf must never sell discounted torches')
+ Service.Request(wrongBuyer,'BuyTorch',wrong.Id);assert(torchCalls==2,'Dwarf must never sell discounted torches')
  for _,p in {buyer,drinkBuyer,torchBuyer,distant,unready,wrongBuyer} do Players.PlayerRemoving:Fire(p) end
  list={};Service.Step(0,10400)
  local spot={Position=Vector3.new(0,0,0)}

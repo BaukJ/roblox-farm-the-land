@@ -959,6 +959,7 @@ end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">-- Farm the Land: the shared base configuration plus Farm&apos;s own settings.
 local Config=require(script.Parent.BaseConfig)
+Config.RepeatableShopPurchases={FarmSeed=true,BuyWateringCan=true,BuyFarmClearingTool=true,JinglesBuy=true}
 local farm={
  FarmMode=true,
  FarmExtraQuests=true,
@@ -7589,6 +7590,7 @@ end
 return Trail
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">UI</string><ProtectedString name="Source">local Input=game:GetService(&quot;UserInputService&quot;)
 local GuiService=game:GetService(&quot;GuiService&quot;)
+local TweenService=game:GetService(&quot;TweenService&quot;)
 local UI={}
 local hudOptions=require(game:GetService(&quot;ReplicatedStorage&quot;):WaitForChild(&quot;Mining&quot;):WaitForChild(&quot;HudOptions&quot;))
 UI.ShopPanelTransparency=.1
@@ -7890,12 +7892,27 @@ function UI.Text(parent,text,size,position,fontSize)
  v.TextSize=fontSize or 15; v.TextColor3=UI.Colors.Text; v.TextWrapped=true; v.BackgroundTransparency=1; v.Parent=parent
  UI.BindGold(v);return v
 end
+local buttonFlashTime=TweenInfo.new(.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
 function UI.Button(parent,text,size,position,callback)
  local b=Instance.new(&quot;TextButton&quot;); b.Size=size; b.Position=position or UDim2.new(); b.Text=text; b.Font=Enum.Font.GothamBold
  b.TextSize=15; b.TextWrapped=true; b.TextColor3=UI.Colors.Text; b.BackgroundColor3=UI.Colors.Row; b.Parent=parent
  local c=Instance.new(&quot;UICorner&quot;); c.CornerRadius=UDim.new(0,7); c.Parent=b
  UI.BindGold(b)
- if callback then b.Activated:Connect(callback) end
+ local flash,tween
+ b.Activated:Connect(function(...)
+  if not flash then
+   flash=Instance.new(&quot;Frame&quot;);flash.Name=&quot;ButtonFlash&quot;;flash.Size=UDim2.fromScale(1,1)
+   flash.BackgroundColor3=UI.Colors.Text
+   flash.Active=false;flash.Interactable=false;flash.Selectable=false
+   c:Clone().Parent=flash;flash.Parent=b
+   tween=TweenService:Create(flash,buttonFlashTime,{BackgroundTransparency=1})
+  end
+  tween:Cancel()
+  flash.ZIndex=b.ZIndex+1
+  flash.BackgroundTransparency=.78
+  tween:Play()
+  if callback then callback(...) end
+ end)
  return b
 end
 function UI.Row(parent,height)
@@ -19660,6 +19677,7 @@ local GameConfig=require(remotes.Config)
 local FarmCatalog=require(remotes.FarmCatalog)
 local Service={}
 local actors={};local windows={};local throttle={}
+local PurchaseRate=require(script.Parent.PurchaseRate)
 local commerce,farm
 local path={Vector3.new(0,0,0)}
 for _,p in Plan.Rooms do table.insert(path,Vector3.new(table.unpack(p))) end
@@ -19744,8 +19762,13 @@ function Service.Request(player,action,encounter,key)
  if action==&quot;Close&quot; then
   actor.Holders[player]=nil;actor.Dismissed[player]=true;return
  end
- if (action~=&quot;Buy&quot; and action~=&quot;BuyBread&quot; and action~=&quot;BuyTorch&quot; and action~=&quot;BuyCan&quot; and action~=&quot;TradeCan&quot;) or (throttle[player] or 0)&gt;os.clock() then return end
- throttle[player]=os.clock()+1
+ if action==&quot;BuyBread&quot; or action==&quot;BuyTorch&quot; or action==&quot;BuyCan&quot; then
+  if not PurchaseRate.Allow(player) then return end
+ elseif action==&quot;Buy&quot; or action==&quot;TradeCan&quot; then
+  local now=os.clock()
+  if (throttle[player] or 0)&gt;now then return end
+  throttle[player]=now+1
+ else return end
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude&gt;Config.LeaveRange then return end
  if actor.Trades then
@@ -23423,6 +23446,7 @@ local Config=require(ReplicatedStorage.Mining.Config)
 local Rules=require(ReplicatedStorage.Mining.Rules)
 local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
+local PurchaseRate=require(script.Parent.PurchaseRate)
 local Farm=require(script.Parent.FarmService)
 local FarmCatalog=require(ReplicatedStorage.Mining.FarmCatalog)
 local Mining=require(script.Parent.MiningService)
@@ -23664,7 +23688,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
 	local delay=(category==&quot;FarmPlant&quot; or category==&quot;FarmHarvest&quot; or category==&quot;FarmWater&quot;) and .08 or .2
 	local bucket=category==&quot;FarmTutorialBuyShopOpened&quot; and &quot;TutorialAnalytics&quot;
 		or (category==&quot;SmallCoinChest&quot; or category==&quot;LargeCoinChest&quot; or category==&quot;FarmCandyGemPurchase&quot; or category==&quot;FarmSecondGateUnlock&quot;) and &quot;GemPurchases&quot; or &quot;Actions&quot;
-	if not allowed(player,delay,bucket) then
+ local admitted
+ if Shop.RepeatablePurchase(category) then admitted=PurchaseRate.Allow(player)
+ else admitted=allowed(player,delay,bucket) end
+ if not admitted then
   if category==&quot;Miners&quot; then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;) end
   return
  end
@@ -24232,6 +24259,29 @@ function Bins.Upgrade(map,api)
  },api)
 end
 return Bins
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">PurchaseRate</string><ProtectedString name="Source">-- A player can tap faster than the sustained purchase rate for a short burst.
+-- Spend one token per request before running the normal transaction checks.
+local PurchaseRate={}
+local burst=8
+local perSecond=5
+local budgets=setmetatable({},{__mode=&quot;k&quot;})
+
+function PurchaseRate.Allow(player,now)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
+ now=now or os.clock()
+ local budget=budgets[player]
+ if not budget then
+  budget={Remaining=burst,UpdatedAt=now}
+  budgets[player]=budget
+ end
+ budget.Remaining=math.min(burst,budget.Remaining+(now-budget.UpdatedAt)*perSecond)
+ budget.UpdatedAt=now
+ if budget.Remaining&lt;1 then return false end
+ budget.Remaining-=1
+ return true
+end
+
+return PurchaseRate
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local ChecklistService = require(script.Parent.ChecklistService)
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
@@ -24243,6 +24293,15 @@ local BenchAccess=require(script.Parent.BenchAccess)
 local Access=require(game.ReplicatedStorage.Mining.AccessRules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
+
+local repeatable={
+ Bread=true,Cake=true,EnergyDrink=true,Torch=true,Spanner=true,DoubleFrame=true,
+ TeleportCrystal=true,TeleportCrystalPack=true,
+}
+local gameRepeatable=Config.RepeatableShopPurchases or {}
+function Shop.RepeatablePurchase(category)
+ return repeatable[category]==true or gameRepeatable[category]==true
+end
 
 -- Persistent Tools remain real Roblox tools; custom shortcuts select a type stack.
 function Shop.Give(player, keepEquipped)
@@ -36322,7 +36381,17 @@ local function updateHeader()
   balances.Text=wallet..&quot;  •  Bag &quot;..compact(Rules.BagUsed(player))..&quot;/&quot;..compact(Progression.Capacity(player))
  end
 end
-refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
+local refreshQueued=false
+refresh=function()
+ if not mode or refreshQueued then return end
+ refreshQueued=true
+ task.defer(function()
+  refreshQueued=false
+  if not mode then return end
+  updateHeader()
+  for _,fn in ipairs(refreshers) do fn() end
+ end)
+end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
@@ -37240,7 +37309,9 @@ local function drawSpot()
  if available==0 then labelRow(&quot;No miners in your bag. Build one at the miners shop.&quot;,54) end
  UI.Button(footer,&quot;Close [F] • Walk up to installed miners to collect&quot;,UDim2.fromScale(1,1),nil,function() open(nil) end)
 end
+local renderRevision=0
 render=function()
+ renderRevision+=1
  levelLock.Visible=false
  if farmersLocked then farmersLocked.Visible=false end
  farmSellAction=nil; refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
@@ -37296,17 +37367,18 @@ render=function()
    Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
  elseif mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot; or mode==&quot;WarehouseUpgrades&quot; or mode==&quot;Items&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
  elseif mode==&quot;SharedBin&quot; then drawSharedBin() elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
+ if footer.Visible and not footer:FindFirstChildWhichIsA(&quot;GuiObject&quot;) then
+  footer.Visible=false
+  body.Size=UDim2.new(1,-24,1,-54)
+ end
 end
-local scrollRenderRevision=0
 local function renderPreservingScroll()
  local position=body.CanvasPosition
- local previousMode=mode
- scrollRenderRevision+=1
- local revision=scrollRenderRevision
  render()
+ local revision=renderRevision
  task.defer(function()
   RunService.Heartbeat:Wait()
-  if revision~=scrollRenderRevision or mode~=previousMode or not panel.Visible then return end
+  if revision~=renderRevision or not panel.Visible then return end
   local maximum=body.AbsoluteCanvasSize-body.AbsoluteSize
   body.CanvasPosition=Vector2.new(math.clamp(position.X,0,math.max(0,maximum.X)),
    math.clamp(position.Y,0,math.max(0,maximum.Y)))
@@ -37563,15 +37635,20 @@ RunService.Heartbeat:Connect(function(dt)
  -- Keep the periodic work only for the warehouse upgrade button&apos;s pulse.
  if mode==&quot;Warehouse&quot; or mode==&quot;WarehouseUpgrades&quot; then updateHeader() end
 end)
-local queued=false
-local binRevision
+local queuedRevision
+local function scheduleRender()
+ local revision=renderRevision
+ if queuedRevision==revision then return end
+ queuedRevision=revision
+ task.defer(function()
+  if revision==renderRevision then renderPreservingScroll() end
+ end)
+end
 task.spawn(function()
  local contents=remotes:WaitForChild(&apos;SharedBinContents&apos;,15)
  if not contents then return end
  local function updated()
-  if mode==&apos;SharedBin&apos; and not binRevision then
-   binRevision=true;task.defer(function()binRevision=false;render()end)
-  end
+  if mode==&apos;SharedBin&apos; and binPage~=&apos;Bag&apos; then scheduleRender() end
  end
  contents:GetAttributeChangedSignal(&apos;Revision&apos;):Connect(updated)
  local function added(row)row.AttributeChanged:Connect(updated);updated()end
@@ -37580,8 +37657,7 @@ task.spawn(function()
 end)
 local function changed(structural)
  if structural and (mode==&quot;SharedBin&quot; or mode==&quot;Sell&quot; or mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Miners&quot; and not minerPage) then
-  if queued then return end; queued=true
-  task.defer(function() queued=false; render() end)
+  scheduleRender()
  else refresh() end
 end
 for _,folder in ipairs({bag,warehouse,miners,farmBag}) do
@@ -37632,7 +37708,12 @@ player:GetAttributeChangedSignal(&quot;FarmerRank&quot;):Connect(function() if f
 if farmMode then
  player:GetAttributeChangedSignal(&quot;AdminEnabled&quot;):Connect(function() if mode==&quot;Farmers&quot; then render() end end)
 end
-player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; or mode==&quot;HalloweenLocked&quot; or mode==&quot;SharedBin&quot; then render() else refresh() end end)
+local lastLevel=Progression.PlayerLevel(player)
+player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function()
+ local level=Progression.PlayerLevel(player)
+ if level~=lastLevel and (mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; and not farmMode or mode==&quot;HalloweenLocked&quot; or mode==&quot;SharedBin&quot;) then scheduleRender() end
+ lastLevel=level
+end)
 player:GetAttributeChangedSignal(&quot;FarmersHired&quot;):Connect(function() if farmMode and mode==&quot;Farmers&quot; then refresh() end end)
 player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function()
  -- Farmer sales raise RebirthEarned. Crop tiles do not depend on it, so leave

@@ -16,7 +16,9 @@ foreach ($pair in @(@('Merchant','MerchantsService'),@('Commerce','CommerceServi
     $harness+="`nlocal RealRules=(function()`n"+$realRules+"`nend)()`nif Rules then for _,key in {'DrinkWear','DrinkRead','DrinkWrite','DrinkCharges','SpendDrink'} do Rules[key]=RealRules[key] end end`n"
     if ($pair[0] -eq 'Merchant') {
         $farmCatalog=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/FarmCatalog.lua')
+        $purchaseRate=Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath 'PurchaseRate.lua')
         $harness=$bundle.Substring(0,$bundle.IndexOf("`nlocal Config="))+"`nlocal GameConfig=(function()`n"+$config+"`nend)()`nlocal FarmCatalog=(function()`n"+$farmCatalog+"`nend)()`n"+$harness
+        $harness+="`nlocal PurchaseRate=(function()`n"+$purchaseRate+"`nend)()`n"
     }
     $harness+="`nlocal ChecklistService={Record=function() end, OnBench=function() return false end}`n"
     $format=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/NumberFormat.lua')

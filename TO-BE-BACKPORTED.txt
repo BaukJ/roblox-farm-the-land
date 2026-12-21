@@ -38,3 +38,5 @@ Optional Cake support added to shared core for Farm the Land: requires `Config.F
 
 - Weighted world item spawn pools (core commit 6ba6354). Configure optional ItemWeights per point, with weight 1 for any item omitted from the map. This applies to startup, scheduled and forced spawns. Shared-core synchronization is pending because the Farm checkout has unrelated local place edits and separate shared UI changes.
 - Shared shop routing can use configured category presentations, and ShopTile accepts a missing icon for caller-supplied art. Backport the shared shop changes alongside the FarmShopView contract.
+
+- Route repeat purchases through ShopService.RepeatablePurchase and PurchaseRate.Allow before the general action cooldown in each game's server entry point. The shared purchase budget also covers repeat purchases from the pedlar. UI.Button adds immediate activation feedback. Shared shop refreshes coalesce replicated updates, preserve scroll on list updates, and rebuild level-gated pages when the level changes.
