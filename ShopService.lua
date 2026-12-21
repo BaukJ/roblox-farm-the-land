@@ -10,6 +10,15 @@ local Access=require(game.ReplicatedStorage.Mining.AccessRules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
+local repeatable={
+ Bread=true,Cake=true,EnergyDrink=true,Torch=true,Spanner=true,DoubleFrame=true,
+ TeleportCrystal=true,TeleportCrystalPack=true,
+}
+local gameRepeatable=Config.RepeatableShopPurchases or {}
+function Shop.RepeatablePurchase(category)
+ return repeatable[category]==true or gameRepeatable[category]==true
+end
+
 -- Persistent Tools remain real Roblox tools; custom shortcuts select a type stack.
 function Shop.Give(player, keepEquipped)
  local backpack=player:FindFirstChildOfClass("Backpack")

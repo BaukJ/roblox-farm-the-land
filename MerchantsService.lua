@@ -12,6 +12,7 @@ local GameConfig=require(remotes.Config)
 local FarmCatalog=require(remotes.FarmCatalog)
 local Service={}
 local actors={};local windows={};local throttle={}
+local PurchaseRate=require(script.Parent.PurchaseRate)
 local commerce,farm
 local path={Vector3.new(0,0,0)}
 for _,p in Plan.Rooms do table.insert(path,Vector3.new(table.unpack(p))) end
@@ -96,8 +97,13 @@ function Service.Request(player,action,encounter,key)
  if action=="Close" then
   actor.Holders[player]=nil;actor.Dismissed[player]=true;return
  end
- if (action~="Buy" and action~="BuyBread" and action~="BuyTorch" and action~="BuyCan" and action~="TradeCan") or (throttle[player] or 0)>os.clock() then return end
- throttle[player]=os.clock()+1
+ if action=="BuyBread" or action=="BuyTorch" or action=="BuyCan" then
+  if not PurchaseRate.Allow(player) then return end
+ elseif action=="Buy" or action=="TradeCan" then
+  local now=os.clock()
+  if (throttle[player] or 0)>now then return end
+  throttle[player]=now+1
+ else return end
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude>Config.LeaveRange then return end
  if actor.Trades then
