@@ -2,7 +2,7 @@
 
 The first action sends as soon as the player presses the control. Held movement still queues eligible nearby plots. The control flashes and the target plot pulses on the client. Crop changes, sounds and harvest amounts come from the server. Plant, Harvest and Water use their own burst budget with the existing sustained limit.
 
-The Core and Farm suites and place build passed. A disposable Studio preview timed the actual client action handler under 180 ms of simulated delay each way plus jitter and loss. Plant and Harvest created both feedback effects in the input handler, before the authoritative plot updates at 419 ms and 437 ms. A combined harvest and two-plot plant burst succeeded, and repeating the same harvest awarded produce once. Windows was locked during the test, so visual checks and physical keyboard and simulated touch input remain pending. The timing fixture was removed and Studio's network settings restored.
+The Core and Farm suites and place build passed. In Studio, desktop E and Galaxy A06 landscape touch created the button flash and plot pulse within 2–14 ms of simulated input. Server plot updates followed after 461–543 ms under the existing network shaping. The keyboard hold test planted and harvested three plots in one pass each. One harvest reached the server before the avatar entered range and succeeded on a quiet retry while still nearby. Only one harvest was awarded per crop. The preview used disposable profiles. Studio returned to Edit with its default viewport, the fixture removed and the original network settings in place.
 
 ## 21 December 2026 - Responsive shop purchases
 

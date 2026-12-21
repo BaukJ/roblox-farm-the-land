@@ -246,12 +246,15 @@ local function showFarmIntent(part)
  TweenService:Create(pulse,plotFlashTime,{FillTransparency=1,OutlineTransparency=1}):Play()
  Debris:AddItem(pulse,plotFlashTime.Time)
 end
-local function sendHeldFarmTarget(plotId,part)
+local function sendHeldFarmTarget(queued)
  local now=os.clock()
- if part then showFarmIntent(part) end
- queuedFarmTargets[plotId]=now
+ if queued.Part then
+  showFarmIntent(queued.Part)
+  queued.Part=nil
+ end
+ queued.SentAt=now
  nextFarmAction=now+(repeatableFarmWork(selectedFarmAction) and .09 or .21)
- remotes.ShopRequest:FireServer(selectedFarmAction.Request,plotId)
+ remotes.ShopRequest:FireServer(selectedFarmAction.Request,queued.Id)
 end
 local function beginFarmAction(action,input)
  if not isFarmAction(action) then return false end
@@ -262,7 +265,11 @@ local function beginFarmAction(action,input)
  local character=player.Character
  local tool=character and character:FindFirstChildOfClass("Tool")
  local targetId,part=currentFarmTargetId(action,character,tool)
- if targetId~=nil then sendHeldFarmTarget(targetId,part) end
+ if targetId~=nil then
+  local queued={Id=targetId,Part=part}
+  queuedFarmTargets[targetId]=queued
+  sendHeldFarmTarget(queued)
+ end
  return true
 end
 local function equippedAction()
@@ -516,21 +523,32 @@ RunService.RenderStepped:Connect(function()
    if selectedActionAvailable and #farmTargetQueue<24 then
     local plotId,part=currentFarmTargetId(selectedFarmAction,character,tool)
     if plotId then
-     local lastSent=queuedFarmTargets[plotId]
-     local retry=selectedFarmAction~=buyPlotAction and selectedFarmAction~=clearAction
-      and type(lastSent)=="number" and now-lastSent>=.75
-     if not lastSent or retry then
-      local queued={Id=plotId,Part=not retry and part or nil}
+     local queued=queuedFarmTargets[plotId]
+     if not queued then
+      -- The input remote can reach the server before movement into this plot.
+      local retryCrossing=selectedFarmAction==plantAction or selectedFarmAction==harvestAction
+      queued={Id=plotId,Part=part,RetryCrossing=retryCrossing}
       queuedFarmTargets[plotId]=queued
       table.insert(farmTargetQueue,queued)
+     elseif queued.SentAt and not queued.RetryCrossing and now-queued.SentAt>=.75
+      and selectedFarmAction~=buyPlotAction and selectedFarmAction~=clearAction then
+      queued.SentAt=nil
+      table.insert(farmTargetQueue,queued)
      end
+    end
+   end
+   for _,queued in queuedFarmTargets do
+    if queued.RetryCrossing and queued.SentAt and now-queued.SentAt>=.22 and #farmTargetQueue<24 then
+     queued.RetryCrossing=nil
+     queued.SentAt=nil
+     table.insert(farmTargetQueue,queued)
     end
    end
    while now>=nextFarmAction and #farmTargetQueue>0 do
     local queued=table.remove(farmTargetQueue,1)
     local plotId=queued.Id
     if queuedFarmTargets[plotId]==queued then
-     sendHeldFarmTarget(plotId,queued.Part)
+     sendHeldFarmTarget(queued)
     end
    end
   end
