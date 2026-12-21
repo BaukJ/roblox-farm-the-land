@@ -34,6 +34,7 @@ local claim=UI.Button(card,"Collect gift",UDim2.new(.45,-28,0,38),UDim2.new(.55,
 local autoDay
 local opened=false
 local function setOpen(value)
+ if opened==value then return end
  opened=value;shade.Visible=value;player:SetAttribute("LocalDailyActive",value)
 end
 entry.Activated:Connect(function() selected=player:GetAttribute("DailyStage") or 1;setOpen(not opened) end)
@@ -49,10 +50,14 @@ local rewardXP=UI.Text(rewardCard,"XP",rewardIcon.Size,rewardIcon.Position,40);r
 local rewardGems=UI.Text(rewardCard,"",rewardIcon.Size,rewardIcon.Position,32);rewardGems.Name="GemReward";rewardGems.Font=Enum.Font.GothamBold;rewardGems.ZIndex=12;rewardGems.Visible=false
 local rewardText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,120),UDim2.fromOffset(24,132),17);rewardText.Name="AwardedItems";rewardText.TextColor3=gold;rewardText.ZIndex=12
 local pendingText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,36),UDim2.fromOffset(24,252),12);pendingText.Name="PendingSupplies";pendingText.ZIndex=12
-local rewardClose=UI.Button(rewardCard,"Wonderful!",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
- rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false)
-end);rewardClose.Name="CloseGift";rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
+local function closeGift()
+ rewardShade.Visible=false
+ player:SetAttribute("LocalGiftActive",false)
+ player:SetAttribute("LocalQuestGiftActive",false)
+end
+local rewardClose=UI.Button(rewardCard,"Wonderful!",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),closeGift);rewardClose.Name="CloseGift";rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
 local function showGift(reward,quest)
+ player:SetAttribute("LocalQuestGiftActive",quest)
  player:SetAttribute("LocalGiftActive",true);setOpen(false)
  if not quest then autoDay=player:GetAttribute("DailyCalendarDay") end
  rewardTitle.Text=quest and (reward.Kind=="Gems" and "YOUR PILE OF GEMS!" or "YOUR QUEST CHEST!") or "YOUR GIFT IS HERE!"
@@ -115,7 +120,7 @@ local function update()
  local today=player:GetAttribute("DailyCalendarDay")
  if ready and not blocked and autoDay~=today then selected=stage;autoDay=today;setOpen(true) end
  if not blocked and player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not introOpened then introOpened=true;selected=stage;setOpen(true) end
- if not player:GetAttribute("ProfileReady") then introOpened=false;autoDay=nil;setOpen(false);rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false) end
+ if not player:GetAttribute("ProfileReady") then introOpened=false;autoDay=nil;setOpen(false);closeGift() end
  countdown.Text=(ready or claimed) and "✓" or time
  entry.BackgroundColor3=ready and Color3.fromRGB(110,88,42) or Color3.fromRGB(49,69,66)
  status.Text=claimed and "Today's gift collected. See you tomorrow!" or ready and "Your five-minute gift is ready!" or "Play for "..time.." more today"
@@ -163,6 +168,6 @@ UI.Responsive(gui,function(_,viewport)
 end)
 for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalQuestActive","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
-player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function() introOpened=false;autoDay=nil;selected=nil;setOpen(false);rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false) end)
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function() introOpened=false;autoDay=nil;selected=nil;setOpen(false);closeGift() end)
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed>=.1 then elapsed=0;update() end end)
 update()
