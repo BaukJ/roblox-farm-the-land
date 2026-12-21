@@ -1525,6 +1525,48 @@ local gold=Color3.fromHex(&quot;F4CF80&quot;)
 local mint=Color3.fromHex(&quot;A8D3A9&quot;)
 local field=Color3.fromHex(&quot;29433D&quot;)
 
+local function questReady(quest)
+	return quest.Progress&gt;=quest.Target and not quest.NeedsRoom
+end
+
+local function finaleReady(state)
+	return state.Completed==Rules.Total and not state.FinalClaimed
+end
+
+function View.ReadyCount(state)
+	local ready=finaleReady(state) and 1 or 0
+	for _,quest in state.Rows do
+		if questReady(quest) then ready+=1 end
+	end
+	return ready
+end
+
+function View.ShortcutIcon(entry)
+	local icon=Instance.new(&quot;Frame&quot;)
+	icon.Name=&quot;ExtraQuestIcon&quot;
+	icon.Size=UDim2.fromOffset(26,26)
+	icon.AnchorPoint=Vector2.new(.5,0)
+	icon.Position=UDim2.new(.5,0,0,4)
+	icon.BackgroundTransparency=1
+	icon.Visible=false
+	icon.Parent=entry
+	local function facet(name,x,y,size,color)
+		local part=Instance.new(&quot;Frame&quot;)
+		part.Name=name
+		part.Size=UDim2.fromOffset(size,size)
+		part.AnchorPoint=Vector2.new(.5,.5)
+		part.Position=UDim2.fromOffset(x,y)
+		part.Rotation=45
+		part.BackgroundColor3=color
+		part.BorderSizePixel=0
+		part.Parent=icon
+	end
+	facet(&quot;Amber diamond&quot;,12,14,13,Color3.fromHex(&quot;D49949&quot;))
+	facet(&quot;Gold face&quot;,12,12,10,gold)
+	facet(&quot;Small sparkle&quot;,22,5,4,Color3.fromHex(&quot;FFE7AE&quot;))
+	return icon
+end
+
 function View.Build(card,claim,back)
 	local panel=Instance.new(&quot;Frame&quot;)
 	panel.Name=&quot;ExtraQuestPage&quot;
@@ -1587,7 +1629,7 @@ function View.Build(card,claim,back)
 			cell.Text.Text=quest.Text
 			cell.Fill.Size=UDim2.fromScale(math.min(1,quest.Progress/quest.Target),1)
 			cell.Progress.Text=quest.Detail or quest.Progress..&quot; / &quot;..quest.Target
-			local ready=quest.Progress&gt;=quest.Target and not quest.NeedsRoom
+			local ready=questReady(quest)
 			local reward=quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
 			local verb=quest.Delivery and &quot;Give • &quot; or &quot;Claim • &quot;
 			cell.Button.Text=quest.Progress&gt;=quest.Target and quest.NeedsRoom and &quot;Make Bag space&quot; or (ready and verb or &quot;&quot;)..reward
@@ -1596,7 +1638,7 @@ function View.Build(card,claim,back)
 			cell.Button.BackgroundColor3=ready and Color3.fromHex(&quot;87632F&quot;) or Color3.fromHex(&quot;344D45&quot;)
 			cell.Row.BackgroundColor3=ready and Color3.fromHex(&quot;3C5541&quot;) or field
 		end
-		local ready=state.Completed==Rules.Total and not state.FinalClaimed
+		local ready=finaleReady(state)
 		finale.Text=state.FinalClaimed and &quot;Extra quests complete ✓&quot; or
 			(ready and &quot;Collect &quot;..UI.GemText(Rules.FinalGems,false,true) or &quot;Finish all &quot;..Rules.Total..&quot; to earn &quot;..UI.GemText(Rules.FinalGems,false,true))
 		finale.Interactable=ready
@@ -34435,7 +34477,8 @@ local function attention(enabled)
 end
 local paper=Instance.new(&quot;Frame&quot;);paper.Name=&quot;QuestScroll&quot;;paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
 Instance.new(&quot;UICorner&quot;,paper).CornerRadius=UDim.new(0,3)
-local star=UI.Text(entry,&quot;✦&quot;,UDim2.fromOffset(14,14),UDim2.new(.5,6,0,0),14);star.TextColor3=gold;star.Visible=false;star.ZIndex=2
+local extraIcon=Extra and Extra.ShortcutIcon(entry)
+local extraGreen=Color3.fromHex(&quot;386459&quot;)
 for i=1,3 do
  local tick=UI.Text(paper,&quot;✓&quot;,UDim2.fromOffset(9,8),UDim2.fromOffset(1,2+(i-1)*8),9);tick.TextColor3=green
  local line=Instance.new(&quot;Frame&quot;);line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
@@ -34519,7 +34562,8 @@ local function update()
   chest.Visible=not extraPage
   reset.Visible=not extraPage
   title.Text=extraPage and &quot;EXTRA QUESTS&quot; or &quot;DAILY QUESTS&quot;
-  star.Visible=extraJournal~=nil
+  extraIcon.Visible=extraJournal~=nil
+  paper.Visible=extraJournal==nil
   if extraPage then renderExtra(extraJournal) end
  end
  local ready=0;local claimed=Rules.Claimed(state)
@@ -34538,17 +34582,20 @@ local function update()
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
  end
  local chestReady=claimed==10 and not state.Chest
- attention(entry.Visible and not opened and (ready&gt;0 or chestReady))
+ local shortcutReady=extraJournal and Extra.ReadyCount(extraJournal) or (chestReady and 1 or ready)
+ attention(entry.Visible and not opened and shortcutReady&gt;0)
  if lastDay==state.Day and lastReady and (ready&gt;lastReady or chestReady and not lastChestReady) and not blocked then
   toast.Text=chestReady and (pile and &quot;Your pile of Gems is unlocked!&quot; or &quot;Your quest chest is unlocked!&quot;) or ready..(ready==1 and &quot; quest ready to collect!&quot; or &quot; quests ready to collect!&quot;);toastUntil=os.clock()+4
   local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
  end
  lastDay=state.Day;lastReady=ready;lastChestReady=chestReady
  toast.Visible=os.clock()&lt;toastUntil and not blocked and not opened
- badge.Visible=ready&gt;0 or chestReady;badge.Text=chestReady and &quot;1&quot; or tostring(ready)
+ badge.Visible=shortcutReady&gt;0;badge.Text=tostring(shortcutReady)
+ badge.Position=UDim2.new(1,-20,0,extraJournal and 2 or -5)
  local pulse=.5+.5*math.sin(os.clock()*4)
- stroke.Enabled=ready&gt;0 or chestReady;stroke.Transparency=.1+.5*pulse
- entry.BackgroundColor3=(ready&gt;0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
+ stroke.Enabled=shortcutReady&gt;0;stroke.Transparency=.1+.5*pulse
+ local shortcutColor=extraJournal and extraGreen or green
+ entry.BackgroundColor3=shortcutReady&gt;0 and shortcutColor:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or shortcutColor
  caption.Text=state.Chest and &quot;DONE ✓&quot; or &quot;QUESTS&quot;
  chestText.Text=state.Chest and pile and (state.Chest and &quot;Pile of Gems collected. Well done!&quot; or chestReady and &quot;Your pile of Gems is unlocked!&quot; or &quot;Claim all 10 to unlock the pile of Gems&quot;) or state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or &quot;Claim all 10 to unlock the chest&quot;
  chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and (pile and &quot;Collect&quot; or &quot;Open chest&quot;) or (pile and &quot;Locked&quot; or &quot;Chest locked&quot;))..&quot;\n&quot;..UI.GemText(Rules.ChestGems,false,true)
@@ -34559,7 +34606,6 @@ local function update()
  end
  if extraJournal then
   caption.Text=&quot;EXTRA QUESTS&quot;;caption.TextSize=8
-  entry.BackgroundColor3=Color3.fromHex(&quot;386459&quot;)
  elseif Extra then caption.TextSize=9 end
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
 end

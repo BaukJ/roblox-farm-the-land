@@ -12,6 +12,8 @@ After claiming the daily Gem pile, players can choose Extra Quests in the journa
 
 The Give button takes the displayed produce from the Bag as part of claiming the reward. Individual prizes are 1–5 Gems, Bread, an Energy Drink, a Super-boost sweet or Cake. Supply prizes need a free Bag space when claimed. All 30 unlock a separate 100-Gem reward. Progress survives same-day rejoining and resets with the daily list at midnight UTC.
 
+The Extra Quests shortcut has a gold diamond icon. Its top-right badge counts rewards available to claim, including the finale. Supply rewards waiting for Bag space do not count.
+
 Admins can use Complete next quest to mark one objective ready. It picks the first unfinished daily objective, then the first unfinished active Extra Quest. Rewards still require a normal claim. An admin-completed hand-in leaves produce in the Bag.
 
 ## Farm onboarding and Jingles (18 December 2026)

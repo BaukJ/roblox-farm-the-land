@@ -6,6 +6,48 @@ local gold=Color3.fromHex("F4CF80")
 local mint=Color3.fromHex("A8D3A9")
 local field=Color3.fromHex("29433D")
 
+local function questReady(quest)
+	return quest.Progress>=quest.Target and not quest.NeedsRoom
+end
+
+local function finaleReady(state)
+	return state.Completed==Rules.Total and not state.FinalClaimed
+end
+
+function View.ReadyCount(state)
+	local ready=finaleReady(state) and 1 or 0
+	for _,quest in state.Rows do
+		if questReady(quest) then ready+=1 end
+	end
+	return ready
+end
+
+function View.ShortcutIcon(entry)
+	local icon=Instance.new("Frame")
+	icon.Name="ExtraQuestIcon"
+	icon.Size=UDim2.fromOffset(26,26)
+	icon.AnchorPoint=Vector2.new(.5,0)
+	icon.Position=UDim2.new(.5,0,0,4)
+	icon.BackgroundTransparency=1
+	icon.Visible=false
+	icon.Parent=entry
+	local function facet(name,x,y,size,color)
+		local part=Instance.new("Frame")
+		part.Name=name
+		part.Size=UDim2.fromOffset(size,size)
+		part.AnchorPoint=Vector2.new(.5,.5)
+		part.Position=UDim2.fromOffset(x,y)
+		part.Rotation=45
+		part.BackgroundColor3=color
+		part.BorderSizePixel=0
+		part.Parent=icon
+	end
+	facet("Amber diamond",12,14,13,Color3.fromHex("D49949"))
+	facet("Gold face",12,12,10,gold)
+	facet("Small sparkle",22,5,4,Color3.fromHex("FFE7AE"))
+	return icon
+end
+
 function View.Build(card,claim,back)
 	local panel=Instance.new("Frame")
 	panel.Name="ExtraQuestPage"
@@ -68,7 +110,7 @@ function View.Build(card,claim,back)
 			cell.Text.Text=quest.Text
 			cell.Fill.Size=UDim2.fromScale(math.min(1,quest.Progress/quest.Target),1)
 			cell.Progress.Text=quest.Detail or quest.Progress.." / "..quest.Target
-			local ready=quest.Progress>=quest.Target and not quest.NeedsRoom
+			local ready=questReady(quest)
 			local reward=quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
 			local verb=quest.Delivery and "Give • " or "Claim • "
 			cell.Button.Text=quest.Progress>=quest.Target and quest.NeedsRoom and "Make Bag space" or (ready and verb or "")..reward
@@ -77,7 +119,7 @@ function View.Build(card,claim,back)
 			cell.Button.BackgroundColor3=ready and Color3.fromHex("87632F") or Color3.fromHex("344D45")
 			cell.Row.BackgroundColor3=ready and Color3.fromHex("3C5541") or field
 		end
-		local ready=state.Completed==Rules.Total and not state.FinalClaimed
+		local ready=finaleReady(state)
 		finale.Text=state.FinalClaimed and "Extra quests complete ✓" or
 			(ready and "Collect "..UI.GemText(Rules.FinalGems,false,true) or "Finish all "..Rules.Total.." to earn "..UI.GemText(Rules.FinalGems,false,true))
 		finale.Interactable=ready
