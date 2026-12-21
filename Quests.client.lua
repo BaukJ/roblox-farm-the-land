@@ -38,7 +38,8 @@ local function attention(enabled)
 end
 local paper=Instance.new("Frame");paper.Name="QuestScroll";paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
 Instance.new("UICorner",paper).CornerRadius=UDim.new(0,3)
-local star=UI.Text(entry,"✦",UDim2.fromOffset(14,14),UDim2.new(.5,6,0,0),14);star.TextColor3=gold;star.Visible=false;star.ZIndex=2
+local extraIcon=Extra and Extra.ShortcutIcon(entry)
+local extraGreen=Color3.fromHex("386459")
 for i=1,3 do
  local tick=UI.Text(paper,"✓",UDim2.fromOffset(9,8),UDim2.fromOffset(1,2+(i-1)*8),9);tick.TextColor3=green
  local line=Instance.new("Frame");line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
@@ -122,7 +123,8 @@ local function update()
   chest.Visible=not extraPage
   reset.Visible=not extraPage
   title.Text=extraPage and "EXTRA QUESTS" or "DAILY QUESTS"
-  star.Visible=extraJournal~=nil
+  extraIcon.Visible=extraJournal~=nil
+  paper.Visible=extraJournal==nil
   if extraPage then renderExtra(extraJournal) end
  end
  local ready=0;local claimed=Rules.Claimed(state)
@@ -141,17 +143,20 @@ local function update()
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
  end
  local chestReady=claimed==10 and not state.Chest
- attention(entry.Visible and not opened and (ready>0 or chestReady))
+ local shortcutReady=extraJournal and Extra.ReadyCount(extraJournal) or (chestReady and 1 or ready)
+ attention(entry.Visible and not opened and shortcutReady>0)
  if lastDay==state.Day and lastReady and (ready>lastReady or chestReady and not lastChestReady) and not blocked then
   toast.Text=chestReady and (pile and "Your pile of Gems is unlocked!" or "Your quest chest is unlocked!") or ready..(ready==1 and " quest ready to collect!" or " quests ready to collect!");toastUntil=os.clock()+4
   local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)
  end
  lastDay=state.Day;lastReady=ready;lastChestReady=chestReady
  toast.Visible=os.clock()<toastUntil and not blocked and not opened
- badge.Visible=ready>0 or chestReady;badge.Text=chestReady and "1" or tostring(ready)
+ badge.Visible=shortcutReady>0;badge.Text=tostring(shortcutReady)
+ badge.Position=UDim2.new(1,-20,0,extraJournal and 2 or -5)
  local pulse=.5+.5*math.sin(os.clock()*4)
- stroke.Enabled=ready>0 or chestReady;stroke.Transparency=.1+.5*pulse
- entry.BackgroundColor3=(ready>0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
+ stroke.Enabled=shortcutReady>0;stroke.Transparency=.1+.5*pulse
+ local shortcutColor=extraJournal and extraGreen or green
+ entry.BackgroundColor3=shortcutReady>0 and shortcutColor:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or shortcutColor
  caption.Text=state.Chest and "DONE ✓" or "QUESTS"
  chestText.Text=state.Chest and pile and (state.Chest and "Pile of Gems collected. Well done!" or chestReady and "Your pile of Gems is unlocked!" or "Claim all 10 to unlock the pile of Gems") or state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or "Claim all 10 to unlock the chest"
  chest.Text=state.Chest and "Collected ✓" or (chestReady and (pile and "Collect" or "Open chest") or (pile and "Locked" or "Chest locked")).."\n"..UI.GemText(Rules.ChestGems,false,true)
@@ -162,7 +167,6 @@ local function update()
  end
  if extraJournal then
   caption.Text="EXTRA QUESTS";caption.TextSize=8
-  entry.BackgroundColor3=Color3.fromHex("386459")
  elseif Extra then caption.TextSize=9 end
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format("New quests in %dh %02dm",math.floor(remaining/3600),math.floor(remaining%3600/60))
 end
