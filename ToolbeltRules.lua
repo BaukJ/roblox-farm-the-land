@@ -13,6 +13,7 @@ if Farm then
   if Config.Features.Cake then table.insert(Belt.Supplies,"Cake") end
  end
 end
+if Config.Features.EnergyFudge then table.insert(Belt.Supplies,"EnergyFudge") end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
  return typeof(key)=="string" and key:match("^Ore:(.+)$")~=nil and Config.Ores[key:sub(5)]~=nil

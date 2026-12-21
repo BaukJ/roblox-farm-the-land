@@ -11,7 +11,7 @@ local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
 local repeatable={
- Bread=true,Cake=true,EnergyDrink=true,Torch=true,Spanner=true,DoubleFrame=true,
+ Bread=true,Cake=true,EnergyFudge=true,EnergyDrink=true,Torch=true,Spanner=true,DoubleFrame=true,
  TeleportCrystal=true,TeleportCrystalPack=true,
 }
 local gameRepeatable=Config.RepeatableShopPurchases or {}

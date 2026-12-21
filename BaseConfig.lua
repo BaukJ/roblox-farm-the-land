@@ -185,6 +185,7 @@ Config.Features={
  Consumables=true,
  -- Three-use energy cake; games enable it and provide FarmCake data.
  Cake=false,
+ EnergyFudge=false,
  -- Crops, plots, watering cans and the farm catalog. Requires FarmCatalog, FarmMarket and FarmShopView.
  Crops=false,
 	-- Generic timed world item spawn points; games provide point and reward configuration.

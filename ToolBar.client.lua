@@ -56,6 +56,7 @@ local function info(key)
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
  if key=="Cake" then return "Cake ×"..(player:GetAttribute(key) or 0),"Cake",nil,Rules.CakeCharges(player)/3 end
+ if key=="EnergyFudge" then return "Energy Fudge ×"..(player:GetAttribute(key) or 0),"EnergyFudge" end
  if key=="Snowballs" then return "Snowball ×"..(player:GetAttribute(key) or 0),"Snowball" end
  if key=="SuperBoosts" then return "Super-boost ×"..(player:GetAttribute(key) or 0),"SuperBoost" end
  if key=="HotChocolates" then return "Cocoa ×"..(player:GetAttribute(key) or 0),"HotChocolate",nil,Rules.CocoaSips(player)/2 end
@@ -87,6 +88,7 @@ local function toolKey(tool)
  if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
  if tool:GetAttribute("CakeTool") then return "Cake" end
+ if tool:GetAttribute("EnergyFudgeTool") then return "EnergyFudge" end
  if tool:GetAttribute("SnowballTool") then return "Snowballs" end
  if tool:GetAttribute("SuperBoostTool") then return "SuperBoosts" end
  if tool:GetAttribute("HotChocolateTool") then return "HotChocolates" end

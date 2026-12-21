@@ -90,6 +90,7 @@ function Codec.Capture(player)
  data.SpiderLegs=player:GetAttribute("SpiderLegs") or 0
  data.Bread=player:GetAttribute("Bread") or 0
  data.Cake=player:GetAttribute("Cake") or 0
+ if Config.Features.EnergyFudge then data.EnergyFudge=player:GetAttribute("EnergyFudge") or 0 end
  data.CakeOneUse=player:GetAttribute("CakeOneUse") or 0
  data.CakeTwoUses=player:GetAttribute("CakeTwoUses") or 0
  data.HotChocolates=player:GetAttribute("HotChocolates") or 0
@@ -228,6 +229,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("SpiderLegs",count(data.SpiderLegs))
  player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("Cake",Config.Features.Cake and count(data.Cake) or 0)
+ if Config.Features.EnergyFudge then player:SetAttribute("EnergyFudge",count(data.EnergyFudge)) end
  local cakeOne,cakeTwo=Rules.CakeWear(count(data.Cake),data.CakeOneUse,data.CakeTwoUses)
  player:SetAttribute("CakeOneUse",cakeOne);player:SetAttribute("CakeTwoUses",cakeTwo)
  player:SetAttribute("Snowballs",count(data.Snowballs))
