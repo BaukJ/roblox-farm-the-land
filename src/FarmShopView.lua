@@ -748,7 +748,7 @@ function View.Jingles(context)
 		local image=crop and UI.Preview(tile,"CandyCrop",nil,crop.Id) or can and UI.Preview(tile,"WateringCan",nil,offer.Id) or lights and lightsPreview(tile,offer.Id=="LargeChristmasLights") or UI.Preview(tile,"SuperBoost")
 		image.Size=UDim2.fromOffset(70,70)
 		image.Position=UDim2.new(.5,-35,0,4)
-		local label=UI.Text(tile,lights and (name.."\nFarmers +"..math.round((lights.SpeedMultiplier-1)*100).."% speed · 10m") or name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
+		local label=UI.Text(tile,lights and (name.."\nFarmers +"..math.round((lights.SpeedMultiplier-1)*100).."% speed · "..duration(lights.Duration)) or name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
 		label.Name="Offer"
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
 		price.Name="Price"

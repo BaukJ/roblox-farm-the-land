@@ -168,7 +168,7 @@ Farm energy: running drains it, benches restore it ten times faster; Endurance a
 
 Farmer slots (Rebirth shop): up to 20 active farmers. Extra slots cost 3, 9, 27, 81, 243 Rebirth Tokens, then five times more each (1,215 ... about 1.5 trillion for the twentieth). Rounded first-hire prices are 25k, 200k, 1.5m, 12.5m, 100m and 800m coins. Each farmer's wage every five online minutes is one fifth of the tier's base hire price. Each farmer type has separate salary and purchase reductions, each capped at 50% in 5% steps. The four bag upgrades increase capacity from one to five harvests. All three upgrade types start at 5 Rebirth Tokens for Farmhands, double for each subsequent farmer type and double per rank.
 
-Jingles sells Small Christmas Lights for 500 candy canes and Large Christmas Lights for 1,000. Both last ten minutes and increase farmer walking speed by 20% and 50% respectively.
+Jingles sells Small Christmas Lights for 500 candy canes and Large Christmas Lights for 1,000. Both last one hour and increase farmer walking speed by 20% and 50% respectively.
 
 Crop time ranks: every non-candy crop has Grow Time and Harvest Time upgrades. Each rank reduces the corresponding base duration by 5%, with ten ranks maximum (half the original duration). At rank N, the cost is 1.65^N multiplied by crop-tier scaling, rounded up. Existing crops get the matching remaining timer shortened when that stage is still active; new plantings and regrowth use the current ranks.
 

@@ -198,8 +198,8 @@ local farm={
 	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,HoHoSeconds=.8,SaluteSeconds=1.8},
  SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
  ChristmasLights={
-  SmallChristmasLights={Name="Small Christmas Lights",Price=500,Duration=600,SpeedMultiplier=1.2},
-  LargeChristmasLights={Name="Large Christmas Lights",Price=1000,Duration=600,SpeedMultiplier=1.5},
+  SmallChristmasLights={Name="Small Christmas Lights",Price=500,Duration=3600,SpeedMultiplier=1.2},
+  LargeChristmasLights={Name="Large Christmas Lights",Price=1000,Duration=3600,SpeedMultiplier=1.5},
  },
  JinglesRange=14,
  JinglesOffers={

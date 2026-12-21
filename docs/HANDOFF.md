@@ -1,3 +1,9 @@
+## 21 December 2026 - One-hour Christmas lights
+
+New purchases of either set last one hour. Jingles’s cards show the duration from the same configuration the server uses. Active sets keep their saved expiry.
+
+The Core and Farm suites and place build passed. A disposable Studio profile bought both sets and received a 3,600-second duration for each. The shop cards showed 1h and the second purchase was blocked while the first set was active. Studio returned to Edit and the fixture was removed.
+
 ## 21 December 2026 - Full crop action highlights
 
 The action pulse uses the same footprint as the planting rules. Plant uses the equipped crop, and Harvest, Water and Clear use the planted crop’s anchor, category and footprint size. Each highlighted tile follows its own surface height.

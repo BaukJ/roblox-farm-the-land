@@ -1157,8 +1157,8 @@ local farm={
 	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,HoHoSeconds=.8,SaluteSeconds=1.8},
  SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
  ChristmasLights={
-  SmallChristmasLights={Name=&quot;Small Christmas Lights&quot;,Price=500,Duration=600,SpeedMultiplier=1.2},
-  LargeChristmasLights={Name=&quot;Large Christmas Lights&quot;,Price=1000,Duration=600,SpeedMultiplier=1.5},
+  SmallChristmasLights={Name=&quot;Small Christmas Lights&quot;,Price=500,Duration=3600,SpeedMultiplier=1.2},
+  LargeChristmasLights={Name=&quot;Large Christmas Lights&quot;,Price=1000,Duration=3600,SpeedMultiplier=1.5},
  },
  JinglesRange=14,
  JinglesOffers={
@@ -4418,7 +4418,7 @@ function View.Jingles(context)
 		local image=crop and UI.Preview(tile,&quot;CandyCrop&quot;,nil,crop.Id) or can and UI.Preview(tile,&quot;WateringCan&quot;,nil,offer.Id) or lights and lightsPreview(tile,offer.Id==&quot;LargeChristmasLights&quot;) or UI.Preview(tile,&quot;SuperBoost&quot;)
 		image.Size=UDim2.fromOffset(70,70)
 		image.Position=UDim2.new(.5,-35,0,4)
-		local label=UI.Text(tile,lights and (name..&quot;\nFarmers +&quot;..math.round((lights.SpeedMultiplier-1)*100)..&quot;% speed · 10m&quot;) or name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
+		local label=UI.Text(tile,lights and (name..&quot;\nFarmers +&quot;..math.round((lights.SpeedMultiplier-1)*100)..&quot;% speed · &quot;..duration(lights.Duration)) or name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
 		label.Name=&quot;Offer&quot;
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
 		price.Name=&quot;Price&quot;
