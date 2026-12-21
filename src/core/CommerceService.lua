@@ -183,9 +183,8 @@ function Service.RequestEnergyFudge(player)
  if not definition or not player:GetAttribute("ProfileReady") then return end
  if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one Bag space for Energy Fudge." end
- local cash=player.leaderstats.Cash
- if cash.Value<definition.Price then return "You need "..NumberFormat.Compact(definition.Price).." coins." end
- cash.Value-=definition.Price
+ local paid,message=Economy.SpendGems(player,definition.GemPrice)
+ if not paid then return message end
  player:SetAttribute("EnergyFudge",(player:GetAttribute("EnergyFudge") or 0)+1)
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)

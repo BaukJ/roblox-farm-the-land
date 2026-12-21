@@ -40,6 +40,8 @@ player position, route planning, swing timing and so on) lives in core itself.
 
 ## Configuration
 
+Games offering Energy Fudge set `Config.Features.EnergyFudge=true` and supply `Config.EnergyFudge.GemPrice` and `Restore`.
+
 `BaseConfig.lua` holds the shared defaults (upgrades, energy, bag, gems, quests, ores, pickaxes ...).
 A game's `src/Config.lua` is only its overrides:
 
