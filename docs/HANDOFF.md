@@ -1,3 +1,9 @@
+## 21 December 2026 - Shared bin Extra Quest
+
+A shared bin card asks for 3–10 items. Each accepted item advances it, including different types across deposits. Withdrawals and rejected transfers give no credit.
+
+Core, Farm, focused bin and quest checks, and the place build passed. In a disposable Studio session, a request to deposit ten Wheat credited the two held. A withdrawal added no progress. A second deposit of Energy Fudge completed the same card. The fixture was removed before publishing Farm the Land as version 744. Studio confirmed the publish.
+
 ## 21 December 2026 - More Extra Quest objectives
 
 Every new list of 30 includes one Items-stall Gem purchase. The rotation also offers replanted grain, repeat watering, bush and tree harvest actions, a mixed sale, farmer sales and dismissal, floor coins and a windmill visit. Current wealth is the wallet plus the best crop buy price reached, including across rebirths.

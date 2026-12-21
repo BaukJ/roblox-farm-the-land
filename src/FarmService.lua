@@ -852,9 +852,9 @@ function Farms.ClaimExtraQuest(p,id,day)
 	end,function() return runtime.Data==data and active[p]==runtime end)
 end
 
-function Farms.RecordExtraQuest(p,event)
+function Farms.RecordExtraQuest(p,event,count)
 	local runtime=active[p]
-	if runtime and ExtraQuests.Record(runtime.Data,event,1) then ExtraQuests.Sync(p,runtime.Data) end
+	if runtime and ExtraQuests.Record(runtime.Data,event,count or 1) then ExtraQuests.Sync(p,runtime.Data) end
 end
 
 local function nearWindmill(runtime)

@@ -48,3 +48,5 @@ Optional Cake support added to shared core for Farm the Land: requires `Config.F
 - The shared quest journal keeps its page open after a prize claim. The gift overlay marks quest rewards so it can sit above the journal without dismissing it. Extra Quests navigation uses one title-bar button to switch pages.
 
 - Commerce can report a confirmed purchase before saving the profile. Village coin spawns can report a confirmed pickup after the server pays it. Both callbacks are optional.
+
+- SharedBinService.Transfer reports the exact number of items deposited as a third return value. The existing change flag still covers deposits and withdrawals.

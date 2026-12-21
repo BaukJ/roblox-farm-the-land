@@ -1495,7 +1495,7 @@ local rotation={
 	&quot;ReplantGrains&quot;,&quot;HarvestVariety&quot;,&quot;HarvestFruit&quot;,&quot;Water&quot;,&quot;Delivery&quot;,&quot;HarvestNamed&quot;,
 	&quot;MixedCrops&quot;,&quot;MixedSale&quot;,&quot;HarvestBushes&quot;,&quot;Delivery&quot;,&quot;HarvestBerries&quot;,&quot;FloorCoins&quot;,
 	&quot;HarvestTrees&quot;,&quot;FarmerSales&quot;,&quot;Delivery&quot;,&quot;PlantVariety&quot;,&quot;FireFarmer&quot;,&quot;SellGrains&quot;,
-	&quot;VisitWindmill&quot;,&quot;Delivery&quot;,&quot;PlantGrains&quot;,&quot;HarvestGrains&quot;,&quot;FullBag&quot;,&quot;HarvestVariety&quot;,
+	&quot;VisitWindmill&quot;,&quot;Delivery&quot;,&quot;PlantGrains&quot;,&quot;HarvestGrains&quot;,&quot;BinDeposit&quot;,&quot;HarvestVariety&quot;,
 }
 
 Rules.Supplies={
@@ -1556,6 +1556,7 @@ function Rules.Next(index,context,rows,previousKind,itemShopQuestIssued)
 		FireFarmer=context.FireFarmer and {Text=&quot;Fire a farmer&quot;,Event=&quot;FireFarmer&quot;,Target=1},
 		FloorCoins={Event=&quot;FloorCoins&quot;},
 		VisitWindmill={Text=&quot;Visit a windmill&quot;,Event=&quot;VisitWindmill&quot;,Target=1},
+		BinDeposit={Event=&quot;BinDeposit&quot;},
 	}
 	local kind
 	if index&gt;=6 and not itemShopQuestIssued then
@@ -1578,6 +1579,9 @@ function Rules.Next(index,context,rows,previousKind,itemShopQuestIssued)
 	elseif kind==&quot;FloorCoins&quot; then
 		quest.Target=math.random(1,5)
 		quest.Text=&quot;Collect &quot;..quest.Target..(quest.Target==1 and &quot; coin&quot; or &quot; coins&quot;)..&quot; from the floor&quot;
+	elseif kind==&quot;BinDeposit&quot; then
+		quest.Target=math.random(3,10)
+		quest.Text=&quot;Place &quot;..quest.Target..&quot; items in a shared bin&quot;
 	end
 	quest.Id=index
 	quest.Kind=kind
@@ -14710,9 +14714,9 @@ function Farms.ClaimExtraQuest(p,id,day)
 	end,function() return runtime.Data==data and active[p]==runtime end)
 end
 
-function Farms.RecordExtraQuest(p,event)
+function Farms.RecordExtraQuest(p,event,count)
 	local runtime=active[p]
-	if runtime and ExtraQuests.Record(runtime.Data,event,1) then ExtraQuests.Sync(p,runtime.Data) end
+	if runtime and ExtraQuests.Record(runtime.Data,event,count or 1) then ExtraQuests.Sync(p,runtime.Data) end
 end
 
 local function nearWindmill(runtime)
@@ -24224,7 +24228,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,&quot;DailyGift&quot;,reward);return end
  elseif action==&quot;SharedBin&quot; then
-  local moved;message,moved=SharedBin.Transfer(player,a,b,c)
+  local moved,deposited;message,moved,deposited=SharedBin.Transfer(player,a,b,c)
+  if deposited and deposited&gt;0 then Farm.RecordExtraQuest(player,&quot;BinDeposit&quot;,deposited) end
   if moved then Shop.Give(player);Drinks.Sync(player);Torches.Update(player);task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;Transfer&quot; then
   if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
@@ -24484,15 +24489,14 @@ function Service.Transfer(player,direction,key,amount,now)
  if direction~=&apos;Deposit&apos; and direction~=&apos;Take&apos; or type(key)~=&apos;string&apos; or #key&gt;160 or not Rules.Integer(amount,1e9) or amount&lt;1 then return &apos;Choose a valid item and amount.&apos; end
  local bin=Service.Near(player)
  if not table.find(Config.BinNames,bin) then return &apos;Visit a rubbish bin beside the temple.&apos; end
- local message;local changed=false
+ local message;local changed=false;local deposited=0
  if direction==&apos;Deposit&apos; then
-  local moved=0
   for _=1,amount do
    local record=Service.RemoveOne(player,key);if not record then break end
-   serial+=1;record.Bin=bin;record.ExpiresAt=now+Bin.Lifetime;records[tostring(serial)]=record;moved+=1
+   serial+=1;record.Bin=bin;record.ExpiresAt=now+Bin.Lifetime;records[tostring(serial)]=record;deposited+=1
   end
-  message=moved&gt;0 and (&apos;Moved &apos;..moved..&apos; items into the rubbish bin.&apos;) or &apos;That item is not available in your bag.&apos;
-  changed=moved&gt;0
+  message=deposited&gt;0 and (&apos;Moved &apos;..deposited..&apos; items into the rubbish bin.&apos;) or &apos;That item is not available in your bag.&apos;
+  changed=deposited&gt;0
  else
   local record=records[key]
   if not record or record.Bin~=bin then
@@ -24522,7 +24526,7 @@ function Service.Transfer(player,direction,key,amount,now)
    end
   end
  end
- publish();return message,changed
+ publish();return message,changed,deposited
 end
 function Service.Start()
  if folder then return end

@@ -31,16 +31,16 @@ local snowball=Service.RemoveOne(p,'Snowballs');assert(snowball and p:GetAttribu
 assert(Service.GiveOne(low,snowball) and low:GetAttribute('Snowballs')==1)
 -- Use actual service records, with only physical proximity substituted.
 local near=true;local currentBin='BinLeft';Service.Near=function()return near and currentBin end
-local _,moved=Service.Transfer(p,'Deposit','Bread',1,100);assert(moved and p:GetAttribute('Bread')==1)
+local _,moved,deposited=Service.Transfer(p,'Deposit','Bread',1,100);assert(moved and deposited==1 and p:GetAttribute('Bread')==1)
 if Config.Bread.RequiredLevel>1 then local before=low:GetAttribute('Bread');assert(not select(2,Service.Transfer(low,'Take','1',1,101)) and low:GetAttribute('Bread')==before) end
-assert(select(2,Service.Transfer(p,'Take','1',1,101)))
+local _,taken,depositCount=Service.Transfer(p,'Take','1',1,101);assert(taken and depositCount==0)
 assert(not select(2,Service.Transfer(p,'Take','1',1,101)),'Duplicate claim')
 assert(select(2,Service.Transfer(p,'Deposit','Bread',1,200)))
 assert(not select(2,Service.Transfer(p,'Take','2',1,2000)),'Exact expiry boundary')
 local n=p:GetAttribute('Bread');near=false
 assert(not select(2,Service.Transfer(p,'Deposit','Bread',1,2001)) and p:GetAttribute('Bread')==n,'Remote deposit')
 near=true
-for _,amount in {0,-1,.5,math.huge,0/0,1001,'1'} do assert(not select(2,Service.Transfer(p,'Deposit','Bread',amount,2002))) end
+for _,amount in {0,-1,.5,math.huge,0/0,1e9+1,'1'} do assert(not select(2,Service.Transfer(p,'Deposit','Bread',amount,2002))) end
 assert(Service.RemoveOne(p,'OwnedPickaxes')==nil)
 -- Spider legs fill the bag in every game; bread takes no space where Consumables is off.
 local full=donor(100);full:SetAttribute('SpiderLegs',Progression.Capacity(full))
@@ -91,7 +91,8 @@ else print("SKIP hot chocolate bag space through bins (Consumables is off)") end
 
 local torchDonor=donor(100);local torchReceiver=donor(100)
 torchDonor:SetAttribute('Torches',11);torchDonor:SetAttribute('TorchWear','71.25')
-assert(select(2,Service.Transfer(torchDonor,'Deposit','Torches',10,6000)))
+local _,torchMoved,torchDeposited=Service.Transfer(torchDonor,'Deposit','Torches',10,6000)
+assert(torchMoved and torchDeposited==10)
 assert(select(2,Service.Transfer(torchDonor,'Deposit','Torches',1,6000.5)))
 local expiry=6000+Bin.Lifetime
 local torchRows={{Key='7',Bin=currentBin,ExpiresAt=expiry,Kind='Torches',Seconds=71.25}}
@@ -107,4 +108,7 @@ assert(select(2,Service.Transfer(torchReceiver,'Take','7',1,6001)))
 local torchCount,torchWear=Rules.TorchRead(torchReceiver)
 assert(torchCount==10 and torchWear[1]==71.25,'Worn torch changed condition')
 assert(select(2,Service.Transfer(torchReceiver,'Take','17',1,expiry)))
+torchDonor:SetAttribute('Torches',2)
+local _,partial,actual=Service.Transfer(torchDonor,'Deposit','Torches',10,expiry+1)
+assert(partial and actual==2,'Counts only the items the bin accepted')
 print('PASS bin piles: identical torches grouped, wear and separate expiry preserved, bulk and replay guarded')

@@ -4,11 +4,12 @@ $root=Split-Path $PSScriptRoot -Parent
 function Source($name) {
  $s=Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath "$name.lua")
  $s=$s.Replace('require(game.ReplicatedStorage.Mining.Rules)','Rules')
+ $s=$s.Replace('Config.Features.Crops and require(script.Parent.FarmCatalog)','Config.Features.Crops and FarmCatalog')
  return ($s -replace 'local (Config|Rules|Progression|Bin|Items|Mining|Chests|Shop)\s*=\s*require\([^\r\n]+\)\r?\n','')
 }
 $harness=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'tests/XPProfileHarness.lua')).Split([string[]]@('local function run(Codec,Items)'),[StringSplitOptions]::None)[0]
 $bundle='local workspace={GetServerTimeNow=function()return 100 end};local typeof=type;local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end}'
-foreach($name in @('Config','Rules','Progression')) { $bundle+="`nlocal $name=(function()`n"+(Source $name)+"`nend)()" }
+foreach($name in @('Config','Rules','Progression','FarmCatalog')) { $bundle+="`nlocal $name=(function()`n"+(Source $name)+"`nend)()" }
 $bundle+="`n"+$harness
 $bundle+="`nlocal Mining={Near=function()return true end}`n"
 foreach($entry in @(@('Items','BagItems'),@('Chests','DeathChests'),@('Bin','BinItems'),@('Service','SharedBinService'))) {

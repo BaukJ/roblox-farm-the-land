@@ -5,7 +5,7 @@ local rotation={
 	"ReplantGrains","HarvestVariety","HarvestFruit","Water","Delivery","HarvestNamed",
 	"MixedCrops","MixedSale","HarvestBushes","Delivery","HarvestBerries","FloorCoins",
 	"HarvestTrees","FarmerSales","Delivery","PlantVariety","FireFarmer","SellGrains",
-	"VisitWindmill","Delivery","PlantGrains","HarvestGrains","FullBag","HarvestVariety",
+	"VisitWindmill","Delivery","PlantGrains","HarvestGrains","BinDeposit","HarvestVariety",
 }
 
 Rules.Supplies={
@@ -66,6 +66,7 @@ function Rules.Next(index,context,rows,previousKind,itemShopQuestIssued)
 		FireFarmer=context.FireFarmer and {Text="Fire a farmer",Event="FireFarmer",Target=1},
 		FloorCoins={Event="FloorCoins"},
 		VisitWindmill={Text="Visit a windmill",Event="VisitWindmill",Target=1},
+		BinDeposit={Event="BinDeposit"},
 	}
 	local kind
 	if index>=6 and not itemShopQuestIssued then
@@ -88,6 +89,9 @@ function Rules.Next(index,context,rows,previousKind,itemShopQuestIssued)
 	elseif kind=="FloorCoins" then
 		quest.Target=math.random(1,5)
 		quest.Text="Collect "..quest.Target..(quest.Target==1 and " coin" or " coins").." from the floor"
+	elseif kind=="BinDeposit" then
+		quest.Target=math.random(3,10)
+		quest.Text="Place "..quest.Target.." items in a shared bin"
 	end
 	quest.Id=index
 	quest.Kind=kind

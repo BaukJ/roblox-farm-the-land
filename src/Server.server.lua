@@ -471,7 +471,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
  elseif action=="SharedBin" then
-  local moved;message,moved=SharedBin.Transfer(player,a,b,c)
+  local moved,deposited;message,moved,deposited=SharedBin.Transfer(player,a,b,c)
+  if deposited and deposited>0 then Farm.RecordExtraQuest(player,"BinDeposit",deposited) end
   if moved then Shop.Give(player);Drinks.Sync(player);Torches.Update(player);task.spawn(Profiles.Save,player,false) end
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end

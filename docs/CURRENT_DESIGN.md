@@ -14,6 +14,8 @@ Each list includes one Gem purchase at the Items stall. Other objectives include
 
 Delivery quests say “Send X crops (taken from your bag when you claim)”. The Send button takes the displayed produce and pays twice what the Sell stall would pay for that batch, using current sale bonuses. Other prizes include 1–5 Gems, Bread, an Energy Drink, a Super-boost sweet, Energy Fudge or Cake. Supply prizes need a free Bag space when claimed. All 30 unlock a separate 100-Gem reward. Progress survives same-day rejoining and resets with the daily list at midnight UTC.
 
+The shared bin quest rolls a target from 3 to 10 items. Any item accepted by either bin counts, including mixed items across separate deposits.
+
 The Extra Quests shortcut has a gold diamond icon. Its top-right badge counts rewards available to claim, including the finale. Supply rewards waiting for Bag space do not count.
 
 Admins can use Complete next quest to mark one objective ready. It picks the first unfinished daily objective, then the first unfinished active Extra Quest. Rewards still require a normal claim. An admin-completed hand-in leaves produce in the Bag.
