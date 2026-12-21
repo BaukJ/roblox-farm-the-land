@@ -5,6 +5,7 @@ local Rules=require(ReplicatedStorage.Mining.Rules)
 local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
 local PurchaseRate=require(script.Parent.PurchaseRate)
+local RequestBudget=require(script.Parent.RequestBudget)
 local Farm=require(script.Parent.FarmService)
 local FarmCatalog=require(ReplicatedStorage.Mining.FarmCatalog)
 local Mining=require(script.Parent.MiningService)
@@ -242,13 +243,15 @@ local function allowed(player,delay,bucket)
 	if now-(playerCooldowns[bucket] or -math.huge)<delay then return false end
 	playerCooldowns[bucket]=now; return true
 end
+local allowFarmWork=RequestBudget.New(6,1/.08)
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
-	local delay=(category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater") and .08 or .2
+ local farmWork=category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater"
 	local bucket=category=="FarmTutorialBuyShopOpened" and "TutorialAnalytics"
 		or (category=="SmallCoinChest" or category=="LargeCoinChest" or category=="FarmCandyGemPurchase" or category=="FarmSecondGateUnlock") and "GemPurchases" or "Actions"
  local admitted
- if Shop.RepeatablePurchase(category) then admitted=PurchaseRate.Allow(player)
- else admitted=allowed(player,delay,bucket) end
+ if farmWork then admitted=allowFarmWork(player)
+ elseif Shop.RepeatablePurchase(category) then admitted=PurchaseRate.Allow(player)
+ else admitted=allowed(player,.2,bucket) end
  if not admitted then
   if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
   return

@@ -7893,24 +7893,34 @@ function UI.Text(parent,text,size,position,fontSize)
  UI.BindGold(v);return v
 end
 local buttonFlashTime=TweenInfo.new(.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-function UI.Button(parent,text,size,position,callback)
+local buttonFlashes=setmetatable({},{__mode=&quot;k&quot;})
+function UI.FlashButton(button)
+ if not button then return end
+ local feedback=buttonFlashes[button]
+ if not feedback then
+  local flash=Instance.new(&quot;Frame&quot;);flash.Name=&quot;ButtonFlash&quot;;flash.Size=UDim2.fromScale(1,1)
+  flash.BackgroundColor3=UI.Colors.Text
+  flash.Active=false;flash.Interactable=false;flash.Selectable=false
+  local corner=Instance.new(&quot;UICorner&quot;,flash)
+  flash.Parent=button
+  feedback={Frame=flash,Corner=corner,Tween=TweenService:Create(flash,buttonFlashTime,{BackgroundTransparency=1})}
+  buttonFlashes[button]=feedback
+  button.Destroying:Once(function() buttonFlashes[button]=nil end)
+ end
+ local corner=button:FindFirstChildOfClass(&quot;UICorner&quot;)
+ feedback.Corner.CornerRadius=corner and corner.CornerRadius or UDim.new(1,0)
+ feedback.Tween:Cancel()
+ feedback.Frame.ZIndex=button.ZIndex+1
+ feedback.Frame.BackgroundTransparency=.78
+ feedback.Tween:Play()
+end
+function UI.Button(parent,text,size,position,callback,manualFeedback)
  local b=Instance.new(&quot;TextButton&quot;); b.Size=size; b.Position=position or UDim2.new(); b.Text=text; b.Font=Enum.Font.GothamBold
  b.TextSize=15; b.TextWrapped=true; b.TextColor3=UI.Colors.Text; b.BackgroundColor3=UI.Colors.Row; b.Parent=parent
  local c=Instance.new(&quot;UICorner&quot;); c.CornerRadius=UDim.new(0,7); c.Parent=b
  UI.BindGold(b)
- local flash,tween
  b.Activated:Connect(function(...)
-  if not flash then
-   flash=Instance.new(&quot;Frame&quot;);flash.Name=&quot;ButtonFlash&quot;;flash.Size=UDim2.fromScale(1,1)
-   flash.BackgroundColor3=UI.Colors.Text
-   flash.Active=false;flash.Interactable=false;flash.Selectable=false
-   c:Clone().Parent=flash;flash.Parent=b
-   tween=TweenService:Create(flash,buttonFlashTime,{BackgroundTransparency=1})
-  end
-  tween:Cancel()
-  flash.ZIndex=b.ZIndex+1
-  flash.BackgroundTransparency=.78
-  tween:Play()
+  if not manualFeedback then UI.FlashButton(b) end
   if callback then callback(...) end
  end)
  return b
@@ -23447,6 +23457,7 @@ local Rules=require(ReplicatedStorage.Mining.Rules)
 local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
 local PurchaseRate=require(script.Parent.PurchaseRate)
+local RequestBudget=require(script.Parent.RequestBudget)
 local Farm=require(script.Parent.FarmService)
 local FarmCatalog=require(ReplicatedStorage.Mining.FarmCatalog)
 local Mining=require(script.Parent.MiningService)
@@ -23684,13 +23695,15 @@ local function allowed(player,delay,bucket)
 	if now-(playerCooldowns[bucket] or -math.huge)&lt;delay then return false end
 	playerCooldowns[bucket]=now; return true
 end
+local allowFarmWork=RequestBudget.New(6,1/.08)
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
-	local delay=(category==&quot;FarmPlant&quot; or category==&quot;FarmHarvest&quot; or category==&quot;FarmWater&quot;) and .08 or .2
+ local farmWork=category==&quot;FarmPlant&quot; or category==&quot;FarmHarvest&quot; or category==&quot;FarmWater&quot;
 	local bucket=category==&quot;FarmTutorialBuyShopOpened&quot; and &quot;TutorialAnalytics&quot;
 		or (category==&quot;SmallCoinChest&quot; or category==&quot;LargeCoinChest&quot; or category==&quot;FarmCandyGemPurchase&quot; or category==&quot;FarmSecondGateUnlock&quot;) and &quot;GemPurchases&quot; or &quot;Actions&quot;
  local admitted
- if Shop.RepeatablePurchase(category) then admitted=PurchaseRate.Allow(player)
- else admitted=allowed(player,delay,bucket) end
+ if farmWork then admitted=allowFarmWork(player)
+ elseif Shop.RepeatablePurchase(category) then admitted=PurchaseRate.Allow(player)
+ else admitted=allowed(player,.2,bucket) end
  if not admitted then
   if category==&quot;Miners&quot; then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;) end
   return
@@ -24261,27 +24274,30 @@ end
 return Bins
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">PurchaseRate</string><ProtectedString name="Source">-- A player can tap faster than the sustained purchase rate for a short burst.
 -- Spend one token per request before running the normal transaction checks.
-local PurchaseRate={}
-local burst=8
-local perSecond=5
-local budgets=setmetatable({},{__mode=&quot;k&quot;})
+local RequestBudget=require(script.Parent.RequestBudget)
+return {Allow=RequestBudget.New(8,5)}
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">RequestBudget</string><ProtectedString name="Source">-- Absorb short bursts while bounding the sustained request rate per player.
+local RequestBudget={}
 
-function PurchaseRate.Allow(player,now)
- if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
- now=now or os.clock()
- local budget=budgets[player]
- if not budget then
-  budget={Remaining=burst,UpdatedAt=now}
-  budgets[player]=budget
+function RequestBudget.New(burst,perSecond)
+ local budgets=setmetatable({},{__mode=&quot;k&quot;})
+ return function(player,now)
+  if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
+  now=now or os.clock()
+  local budget=budgets[player]
+  if not budget then
+   budget={Remaining=burst,UpdatedAt=now}
+   budgets[player]=budget
+  end
+  budget.Remaining=math.min(burst,budget.Remaining+(now-budget.UpdatedAt)*perSecond)
+  budget.UpdatedAt=now
+  if budget.Remaining&lt;1 then return false end
+  budget.Remaining-=1
+  return true
  end
- budget.Remaining=math.min(burst,budget.Remaining+(now-budget.UpdatedAt)*perSecond)
- budget.UpdatedAt=now
- if budget.Remaining&lt;1 then return false end
- budget.Remaining-=1
- return true
 end
 
-return PurchaseRate
+return RequestBudget
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local ChecklistService = require(script.Parent.ChecklistService)
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
@@ -33565,6 +33581,8 @@ end)
 local RunService = game:GetService(&quot;RunService&quot;)
 local Input = game:GetService(&quot;UserInputService&quot;)
 local ContextActionService = game:GetService(&quot;ContextActionService&quot;)
+local TweenService = game:GetService(&quot;TweenService&quot;)
+local Debris = game:GetService(&quot;Debris&quot;)
 local player = Players.LocalPlayer
 local remotes = game.ReplicatedStorage.Mining
 local Config = require(remotes.Config)
@@ -33639,20 +33657,15 @@ end
 local selectedFarmAction,nextFarmAction=nil,0
 local farmHoldInput
 local queuedFarmTargets,farmTargetQueue={},{}
-local currentFarmTargetId
+local farmButton
 local function clearFarmTargets()
  table.clear(queuedFarmTargets);table.clear(farmTargetQueue)
 end
 local function isFarmAction(action)
 	return action==plantAction or action==harvestAction or action==waterAction or action==buyPlotAction or action==clearAction or action==macheteAction or action==axeAction
 end
-local function beginFarmAction(action,input)
- if not isFarmAction(action) then return false end
- selectedFarmAction=action
- farmHoldInput=input
- nextFarmAction=0
- clearFarmTargets()
- return true
+local function repeatableFarmWork(action)
+ return action==plantAction or action==harvestAction or action==waterAction
 end
 local function endFarmAction(input)
  if input and farmHoldInput and input~=farmHoldInput then return end
@@ -33759,6 +33772,10 @@ local function farmActionTarget(action,character,tool,plotId)
 	if plotId~=nil then tile=type(plotId)==&quot;number&quot; and farm and farm:FindFirstChild(&quot;Plot &quot;..plotId)
 	else tile=FarmPlots.StandingTile(character,farm) end
 	if not tile then return false end
+ if plotId~=nil and not FarmPlots.ActionTile(character,farm,plotId) then
+  local _,standingAnchor=FarmPlots.CropAnchor(FarmPlots.StandingTile(character,farm),farm)
+  if action==plantAction or action==buyPlotAction or standingAnchor~=plotId then return false end
+ end
 	local tutorial=farmTutorialState()
 	if action==macheteAction or action==axeAction then
 		return tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and canClearCrop(tile,farm,action)
@@ -33772,12 +33789,10 @@ local function farmActionTarget(action,character,tool,plotId)
  if action==plantAction then
   return canPlantOnTile(tile,farm) and canPlantForTutorial(tutorial,tool)
  end
-	if action==buyPlotAction then
-		return tile:GetAttribute(&quot;FarmBuyable&quot;)==true and (plotId==nil or FarmPlots.ActionTile(character,farm,plotId)~=nil)
-	end
+ if action==buyPlotAction then return tile:GetAttribute(&quot;FarmBuyable&quot;)==true end
  return false
 end
-currentFarmTargetId=function(action,character,tool)
+local function currentFarmTargetId(action,character,tool)
  local slot=player:GetAttribute(&quot;FarmSlot&quot;)
  local map=workspace:FindFirstChild(Config.WorldName)
  local farms=map and map:FindFirstChild(&quot;Farms&quot;)
@@ -33785,15 +33800,49 @@ currentFarmTargetId=function(action,character,tool)
  local tile=FarmPlots.StandingTile(character,farm)
 	if action==clearAction then
 		local rock=clearableRock(character,farm)
-		return rock and rock:GetAttribute(&quot;FarmRockKey&quot;)
+		if rock then return rock:GetAttribute(&quot;FarmRockKey&quot;),rock.PrimaryPart end
 	end
 	if not tile or not farmActionTarget(action,character,tool) then return end
  local id=tile:GetAttribute(&quot;PlotId&quot;)
  if action==harvestAction or action==waterAction or action==macheteAction or action==axeAction then
-  local _,anchorId=FarmPlots.CropAnchor(tile,farm)
+  local anchor,anchorId=FarmPlots.CropAnchor(tile,farm)
   id=anchorId or id
+  tile=anchor or tile
  end
- return id
+ return id,tile:FindFirstChild(&quot;PlotSurface&quot;) or tile
+end
+local plotFlashTime=TweenInfo.new(.22,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
+local function showFarmIntent(part)
+ local keyboard=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ UI.FlashButton(keyboard and farmButton or ContextActionService:GetButton(&quot;MineOre&quot;))
+ if not part or not part:IsDescendantOf(workspace) then return end
+ -- A brief target cue acknowledges the action. Server FX show the result.
+ local pulse=Instance.new(&quot;Highlight&quot;)
+ pulse.Name=&quot;FarmActionPulse&quot;;pulse.Adornee=part;pulse.DepthMode=Enum.HighlightDepthMode.Occluded
+ pulse.FillColor=UI.Colors.Text;pulse.OutlineColor=UI.Colors.Text
+ pulse.FillTransparency=.83;pulse.OutlineTransparency=.28
+ pulse.Parent=part
+ TweenService:Create(pulse,plotFlashTime,{FillTransparency=1,OutlineTransparency=1}):Play()
+ Debris:AddItem(pulse,plotFlashTime.Time)
+end
+local function sendHeldFarmTarget(plotId,part)
+ local now=os.clock()
+ if part then showFarmIntent(part) end
+ queuedFarmTargets[plotId]=now
+ nextFarmAction=now+(repeatableFarmWork(selectedFarmAction) and .09 or .21)
+ remotes.ShopRequest:FireServer(selectedFarmAction.Request,plotId)
+end
+local function beginFarmAction(action,input)
+ if not isFarmAction(action) then return false end
+ selectedFarmAction=action
+ farmHoldInput=input
+ nextFarmAction=0
+ clearFarmTargets()
+ local character=player.Character
+ local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local targetId,part=currentFarmTargetId(action,character,tool)
+ if targetId~=nil then sendHeldFarmTarget(targetId,part) end
+ return true
 end
 local function equippedAction()
  local character=player.Character
@@ -33807,29 +33856,16 @@ local function availableAction()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  if humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;Teleporting&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSantaActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) and (not Config.FarmMode or not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) then return equippedAction() end
 end
-local function beginPurchaseAction(action,input)
-	if action~=buyPlotAction and action~=clearAction and action~=macheteAction and action~=axeAction then return false end
-	if not beginFarmAction(action,input) then return false end
-	local character=player.Character
-	local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local targetId=currentFarmTargetId(action,character,tool)
-	if targetId~=nil and farmActionTarget(action,character,tool,targetId) then
-		queuedFarmTargets[targetId]=true
-		remotes.ShopRequest:FireServer(action.Request,targetId)
-		nextFarmAction=os.clock()+.21
-	end
-	return true
-end
 local function useEquippedAction()
  local action=availableAction()
  if not action or Input:GetFocusedTextBox() or os.clock()&lt;nextToolUse then return end
- if FarmPlots and (action==plantAction or action==harvestAction or action==waterAction or action==macheteAction or action==axeAction) then
-  if action==macheteAction or action==axeAction then
-   local character=player.Character
-   local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-   remotes.ShopRequest:FireServer(action.Request,currentFarmTargetId(action,character,tool))
-  else
-   remotes.ShopRequest:FireServer(action.Request)
+ if FarmPlots and isFarmAction(action) then
+  local character=player.Character
+  local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+  local targetId,part=currentFarmTargetId(action,character,tool)
+  if targetId~=nil then
+   showFarmIntent(part)
+   remotes.ShopRequest:FireServer(action.Request,targetId)
   end
   return
  end
@@ -33917,10 +33953,9 @@ local function autoEligible(wall,level,pick)
   and (not wallStrength or required and level&gt;=required.RequiredLevel)
   and (not ore or level&gt;=ore.RequiredLevel and Rules.BagUsed(player)&lt;Progression.Capacity(player))
 end
-local farmButton
 local purchasePriceLabel
 if Config.FarmMode then
- farmButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(44,44),UDim2.new(1,-26,1,-220),function() end)
+ farmButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(44,44),UDim2.new(1,-26,1,-220),nil,true)
  farmButton.Name=&quot;FarmActionButton&quot;
  farmButton.AnchorPoint=Vector2.new(1,.5)
  farmButton.Visible=true
@@ -33930,9 +33965,7 @@ if Config.FarmMode then
  farmButton:FindFirstChildOfClass(&quot;UICorner&quot;).CornerRadius=UDim.new(1,0)
  farmButton.InputBegan:Connect(function(input)
   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-   local action=availableAction()
-   if action==buyPlotAction or action==clearAction then beginPurchaseAction(action,input)
-   else beginFarmAction(action,input) end
+   beginFarmAction(availableAction(),input)
   end
  end)
  Input.InputEnded:Connect(function(input)
@@ -34055,25 +34088,29 @@ RunService.RenderStepped:Connect(function()
   farmButton.Active=desktop and actionReady==true
   if selectedFarmAction then
    local now=os.clock()
-   for plotId,lastSent in queuedFarmTargets do
+   for plotId in queuedFarmTargets do
     if not farmActionTarget(selectedFarmAction,character,tool,plotId) then queuedFarmTargets[plotId]=nil
-   elseif selectedFarmAction~=buyPlotAction and selectedFarmAction~=clearAction and type(lastSent)==&quot;number&quot; and now-lastSent&gt;=.3 and #farmTargetQueue&lt;24 then
-     queuedFarmTargets[plotId]=true;table.insert(farmTargetQueue,plotId)
     end
    end
-   if selectedActionAvailable then
-    local plotId=currentFarmTargetId(selectedFarmAction,character,tool)
-    if plotId and not queuedFarmTargets[plotId] and #farmTargetQueue&lt;24 then
-     queuedFarmTargets[plotId]=true;table.insert(farmTargetQueue,plotId)
+   if selectedActionAvailable and #farmTargetQueue&lt;24 then
+    local plotId,part=currentFarmTargetId(selectedFarmAction,character,tool)
+    if plotId then
+     local lastSent=queuedFarmTargets[plotId]
+     local retry=selectedFarmAction~=buyPlotAction and selectedFarmAction~=clearAction
+      and type(lastSent)==&quot;number&quot; and now-lastSent&gt;=.75
+     if not lastSent or retry then
+      local queued={Id=plotId,Part=not retry and part or nil}
+      queuedFarmTargets[plotId]=queued
+      table.insert(farmTargetQueue,queued)
+     end
     end
    end
-   if os.clock()&gt;=nextFarmAction and #farmTargetQueue&gt;0 then
-    local plotId=table.remove(farmTargetQueue,1)
-    if queuedFarmTargets[plotId] and farmActionTarget(selectedFarmAction,character,tool,plotId) then
-     queuedFarmTargets[plotId]=os.clock()
-     nextFarmAction=os.clock()+((selectedFarmAction==buyPlotAction or selectedFarmAction==clearAction) and .21 or .09)
-     remotes.ShopRequest:FireServer(selectedFarmAction.Request,plotId)
-    else queuedFarmTargets[plotId]=nil end
+   while now&gt;=nextFarmAction and #farmTargetQueue&gt;0 do
+    local queued=table.remove(farmTargetQueue,1)
+    local plotId=queued.Id
+    if queuedFarmTargets[plotId]==queued then
+     sendHeldFarmTarget(plotId,queued.Part)
+    end
    end
   end
  end
@@ -34177,7 +34214,6 @@ local function action(_, state)
 	if state == Enum.UserInputState.Begin then
   if Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
 		local available=availableAction()
-		if available==buyPlotAction or available==clearAction then beginPurchaseAction(available);return Enum.ContextActionResult.Sink end
 		if beginFarmAction(available) then return Enum.ContextActionResult.Sink end
 		if available then useEquippedAction();return Enum.ContextActionResult.Sink end
 		if Input:GetFocusedTextBox() or not target then return Enum.ContextActionResult.Pass end

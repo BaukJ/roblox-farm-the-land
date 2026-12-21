@@ -14,8 +14,8 @@ if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
 $lune=Join-Path $root '.tools/lune/lune.exe'
 & $lune run (Join-Path $root 'src/core/tests/ItemSpawnRules.luau')
 if($LASTEXITCODE -ne 0){throw 'Core item spawn tests failed'}
-& $lune run (Join-Path $root 'src/core/tests/PurchaseRate.luau')
-if($LASTEXITCODE -ne 0){throw 'Core purchase rate tests failed'}
+& $lune run (Join-Path $root 'src/core/tests/RequestBudget.luau')
+if($LASTEXITCODE -ne 0){throw 'Core request budget tests failed'}
 $spawnRules=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/ItemSpawnRules.lua')
 $spawnAssertions=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ItemSpawnAssertions.lua')
 $spawnTarget=Join-Path $root '.tools/ItemSpawnTests.lua'

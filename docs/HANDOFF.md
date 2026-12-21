@@ -1,3 +1,9 @@
+## 21 December 2026 - Immediate farm action feedback
+
+The first action sends as soon as the player presses the control. Held movement still queues eligible nearby plots. The control flashes and the target plot pulses on the client. Crop changes, sounds and harvest amounts come from the server. Plant, Harvest and Water use their own burst budget with the existing sustained limit.
+
+The Core and Farm suites and place build passed. A disposable Studio preview timed the actual client action handler under 180 ms of simulated delay each way plus jitter and loss. Plant and Harvest created both feedback effects in the input handler, before the authoritative plot updates at 419 ms and 437 ms. A combined harvest and two-plot plant burst succeeded, and repeating the same harvest awarded produce once. Windows was locked during the test, so visual checks and physical keyboard and simulated touch input remain pending. The timing fixture was removed and Studio's network settings restored.
+
 ## 21 December 2026 - Responsive shop purchases
 
 Repeat purchases use one shared server budget for bursts of up to eight requests, replenished at five per second. Each request still runs the existing transaction checks. Shared buttons flash on activation. Shop balance updates are grouped, list updates preserve scroll, and empty footers give the content more room.
