@@ -19,6 +19,7 @@ local extraEncoded
 local extraDecodedDay
 local extraPanel,renderExtra
 local pageButton,pageScale,pageGlow
+local pagePosition=UDim2.new(1,-122,0,28)
 local revealExtra=false
 local viewport=Vector2.new(800,600)
 local function sizeCard(card)
@@ -82,7 +83,7 @@ if Extra then
  extraPanel,renderExtra=Extra.Build(card,function(id)
   if extraJournal then mining.GameRequest:FireServer("ClaimExtraQuest",id,extraJournal.Day) end
  end)
- pageButton=UI.Button(card,"Extra quests",UDim2.fromOffset(112,38),UDim2.fromOffset(72,28),function()
+ pageButton=UI.Button(card,"Extra quests",UDim2.fromOffset(112,38),pagePosition,function()
   if extraPage or extraJournal then extraPage=not extraPage
   else mining.GameRequest:FireServer("StartExtraQuests",displayedDay) end
  end)
@@ -105,11 +106,11 @@ local function celebrateExtra()
   local angle=i*math.pi/4
   local sparkle=Instance.new("Frame")
   sparkle.Name="ExtraQuestSparkle";sparkle.Size=UDim2.fromOffset(5,5);sparkle.AnchorPoint=Vector2.new(.5,.5)
-  sparkle.Position=UDim2.fromOffset(72,28);sparkle.Rotation=45;sparkle.BorderSizePixel=0
+  sparkle.Position=pagePosition;sparkle.Rotation=45;sparkle.BorderSizePixel=0
   sparkle.BackgroundColor3=i%2==0 and gold or Color3.fromRGB(255,231,174)
   sparkle.ZIndex=pageButton.ZIndex+1;sparkle.Parent=card
   Tween:Create(sparkle,TweenInfo.new(.66,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
-   Position=UDim2.fromOffset(72+math.cos(angle)*70,28+math.sin(angle)*24),
+   Position=pagePosition+UDim2.fromOffset(math.cos(angle)*60,math.sin(angle)*24),
    BackgroundTransparency=1,Rotation=135,
   }):Play()
   Debris:AddItem(sparkle,.7)
@@ -161,8 +162,10 @@ local function update()
   pageButton.Visible=extraPage or state.Chest==true
   pageButton.Name=extraPage and "BackToDailyQuests" or "OpenExtraQuests"
   pageButton.Text=extraPage and "Daily quests" or "Extra quests"
-  title.Position=UDim2.fromOffset(pageButton.Visible and 138 or 62,12)
-  title.Size=UDim2.new(1,pageButton.Visible and (viewport.X<600 and -198 or -276) or -124,0,32)
+  local titleLeft=pageButton.Visible and (viewport.X<600 and 16 or 184) or 62
+  local titleRight=pageButton.Visible and 184 or 62
+  title.Position=UDim2.fromOffset(titleLeft,12)
+  title.Size=UDim2.new(1,-titleLeft-titleRight,0,32)
   if lastDay~=state.Day then revealExtra=false
   elseif state.Chest and not lastFinaleClaimed then revealExtra=true end
   if revealExtra and opened and not extraPage and not giftActive and pageButton.Visible then
