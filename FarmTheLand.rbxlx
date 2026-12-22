@@ -31943,6 +31943,10 @@ local coinCard=TutorialCard.Create(player.PlayerGui,&quot;FarmTutorialCoinCard&q
 	Shared.ShopRequest:FireServer(&quot;FarmTutorialCollectCoins&quot;)
 end,nil,&quot;Collect&quot;)
 coinCard.Title.Text=&quot;Coin reward&quot;
+local coinCollect=coinCard.Card:FindFirstChild(&quot;Continue&quot;)
+local wheatEmblem=UI.Preview(coinCard.Card,&quot;FarmGrainHead&quot;,nil,&quot;Wheat&quot;)
+wheatEmblem.AnchorPoint=Vector2.new(.5,0)
+wheatEmblem.Visible=false
 local coinEmblem=Instance.new(&quot;Frame&quot;)
 coinEmblem.Name=&quot;Coin&quot;;coinEmblem.AnchorPoint=Vector2.new(.5,0);coinEmblem.BackgroundColor3=Color3.fromRGB(237,170,48)
 coinEmblem.BorderSizePixel=0;coinEmblem.Parent=coinCard.Card
@@ -31965,6 +31969,8 @@ coinCard.BindLayout(function()
 	local diameter=short and 45 or 64
 	coinEmblem.Size=UDim2.fromOffset(diameter,diameter)
 	coinEmblem.Position=UDim2.new(.5,0,0,short and 52 or 66)
+	wheatEmblem.Size=coinEmblem.Size
+	wheatEmblem.Position=coinEmblem.Position
 	for _,emblem in prizeEmblems do
 		emblem.Size=coinEmblem.Size
 		emblem.Position=coinEmblem.Position
@@ -31979,10 +31985,18 @@ local function updateCoins()
 	local prize=player:GetAttribute(&quot;FarmTutorialGoalPrize&quot;)
 	local item=Tutorial.ItemPrizes[prize]
 	coinShown=player:GetAttribute(&quot;ProfileReady&quot;)==true and ((amount or 0)&gt;0 or item~=nil) and not tutorialBlocked()
-	coinCard.Title.Text=prize and &quot;Congratulations!&quot; or &quot;Coin reward&quot;
+	local firstHarvest=not prize and (amount or 0)&gt;0 and player:GetAttribute(&quot;FarmTutorial&quot;)==Tutorial.CollectFirst
+	coinCard.Title.Text=firstHarvest and &quot;Well done!&quot; or prize and &quot;Congratulations!&quot; or &quot;Coin reward&quot;
 	local lesson=prize and lessonRows[prize]
-	coinCard.Message.Text=item and lesson.Lesson.Prize or &quot;+&quot;..tostring(amount or 0)..&quot; coins&quot;
-	coinEmblem.Visible=item==nil
+	if firstHarvest then
+		local count=Catalog.Yield(Catalog.Crops.Wheat,player:GetAttribute(Catalog.BonusAttributes.Yield..&quot;Wheat&quot;))
+		coinCard.Message.Text=&quot;You’ve just harvested &quot;..count..&quot; wheat grains from your wheat plant. You can replant grains you harvest.&quot;
+	else
+		coinCard.Message.Text=item and lesson.Lesson.Prize or &quot;+&quot;..tostring(amount or 0)..&quot; coins&quot;
+	end
+	coinCollect.Text=firstHarvest and (&quot;Collect &quot;..amount..&quot; coins&quot;) or &quot;Collect&quot;
+	wheatEmblem.Visible=firstHarvest
+	coinEmblem.Visible=item==nil and not firstHarvest
 	for kind,emblem in prizeEmblems do emblem.Visible=kind==item end
 	coinCard.Gui.Enabled=coinShown
 end

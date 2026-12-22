@@ -1,3 +1,9 @@
+## 22 December 2026 - First wheat harvest popup
+
+The first wheat harvest card shows the harvested grain count and explains that grains can be replanted. Collecting the 10 coins closes the card and continues the lesson.
+
+Core, Farm and the place build passed. A disposable Studio profile bought and planted Wheat, harvested two grains, collected 10 coins and replanted one grain. Studio verified the copy and measured its text against both layout sizes. The locked desktop prevented rendered desktop and mobile touch checks. The preview fixture was removed and Studio returned to Edit. Existing map and landmark edits were preserved.
+
 ## 22 December 2026 - Quest navigation beside Close
 
 Both journal pages put their page switch on the right, beside Close. The gold celebration uses the same new position.
