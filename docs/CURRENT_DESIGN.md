@@ -167,6 +167,8 @@ Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as t
 
 In Farm the Land, admin reset clears coins, Gems and Gem purchases, including watering cans and permanent Gem unlocks. Rebirth keeps those Gem assets.
 
+Admin → Rebirth opens an editor prefilled with the admin's rebirth level and current Rebirth Token balance. Apply sets both values together without performing a rebirth or resetting the farm.
+
 In the inherited mining mode, admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, including client dismissal memory. It clears quest counters and movement samples, active minecart records and paused state along with saved cart ownership/cargo. Paid entitlements, receipt history, unused frame credits and pending paid drink/orb/coin delivery remain protected.
 
 Gameplay reset reloads the character, restores full health/energy, and returns it to the village spawn with old position/seat/velocity cleared. Reset closes cached menus/level notices and clears all present or future TipTriggered/TipSeen flags. The welcome card, floor arrows and checklist restart on gameplay reset.

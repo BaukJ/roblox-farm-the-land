@@ -2549,6 +2549,17 @@ function Farms.GrantRebirth(p,rebirths,tokens)
 	return true
 end
 
+function Farms.SetAdminRebirth(p,level,tokens)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	if not Rules.Integer(level,1e9) then return "Rebirth level must be 0 to 1,000,000,000." end
+	if not Rules.Integer(tokens,9007199254740991) then return "Enter a valid whole token balance." end
+	runtime.Data.Rebirths=level
+	runtime.Data.Tokens=tokens
+	setState(p,runtime)
+	return "Rebirth values applied.",true
+end
+
 function Farms.GrantAdminEarnings(p,amount)
 	local runtime=active[p]
 	if not runtime or not Rules.Integer(amount,Config.CashMax) then return false end

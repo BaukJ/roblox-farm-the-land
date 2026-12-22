@@ -417,13 +417,14 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="Debug" then
-  if not table.find({"Crown","Fly","Money","Gems","CandyCanes","Orb","SummonPedlar","Warp","FarmView","BuyLedge","FarmGateStar","ItemSpawn","CompleteTutorial","ResetProgress","ResetConfirm","God","RebirthPlusOne","RebirthTokens","CompleteQuests","CompleteNextQuest"},a) then return end
+  if not table.find({"Crown","Fly","Money","Gems","CandyCanes","Orb","SummonPedlar","Warp","FarmView","BuyLedge","FarmGateStar","ItemSpawn","CompleteTutorial","ResetProgress","ResetConfirm","God","RebirthPlusOne","RebirthTokens","SetRebirth","CompleteQuests","CompleteNextQuest"},a) then return end
   local changed
   message,changed=Debug.Execute(player,a,b)
-  if (a=="CompleteNextQuest" and changed)
+  if ((a=="CompleteNextQuest" or a=="SetRebirth") and changed)
     or (message and (a=="Gems" or a=="CandyCanes" or a=="God" or a=="RebirthPlusOne" or a=="RebirthTokens" or a=="CompleteQuests")) then
    task.spawn(Profiles.Save,player,false)
   end
+  if a=="SetRebirth" and message then feedback:FireClient(player,message,"SetRebirth");return end
  elseif action=="TutorialSeen" then
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)

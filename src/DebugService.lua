@@ -22,6 +22,8 @@ local function execute(player,action,value)
  elseif action=="RebirthPlusOne" and Config.FarmMode then
   local granted=require(script.Parent.FarmService).GrantRebirth(player,1,0)
   return granted and "Added 1 rebirth." or "No farm is available."
+ elseif action=="SetRebirth" and Config.FarmMode and typeof(value)=="table" then
+  return require(script.Parent.FarmService).SetAdminRebirth(player,value.Level,value.Tokens)
  elseif action=="CompleteQuests" and Config.FarmMode then
   return require(script.Parent.QuestService).CompleteAll(player)
  elseif action=="CompleteNextQuest" and Config.FarmMode then

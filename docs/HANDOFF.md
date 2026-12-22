@@ -1,3 +1,9 @@
+## 22 December 2026 - Admin rebirth editor
+
+Admin → Rebirth opens two prefilled fields for rebirth level and the current Rebirth Token balance. Apply sets both values together. The existing farm and its current rebirth earnings remain in place.
+
+Core, Farm and the place build passed. Disposable Studio profiles verified both values on desktop and in landscape phone simulation, including level zero and rejection of an out-of-range level without changing either value. Studio returned to the default viewport and the fixture was removed before publishing version 751. Live save and rejoin were not tested.
+
 ## 22 December 2026 - First wheat harvest popup
 
 The first wheat harvest card shows the harvested grain count and explains that grains can be replanted. Collecting the 10 coins closes the card and continues the lesson.
