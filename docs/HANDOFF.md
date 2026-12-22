@@ -1,3 +1,9 @@
+## 22 December 2026 - Quest navigation beside Close
+
+Both journal pages put their page switch on the right, beside Close. The gold celebration uses the same new position.
+
+Core and the place build passed. Disposable desktop and Galaxy A06 landscape sessions switched pages both ways and checked header spacing. The phone simulation verified the unlock sparkles beside Close. Studio returned to Edit and the fixture was removed before publishing Farm the Land as version 746.
+
 ## 21 December 2026 - Shared bin Extra Quest
 
 A shared bin card asks for 3–10 items. Each accepted item advances it, including different types across deposits. Withdrawals and rejected transfers give no credit.

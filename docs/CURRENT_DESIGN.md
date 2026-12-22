@@ -8,7 +8,7 @@ Players who leave while safely on their own farm return to the same relative spo
 
 ## Farm Extra Quests
 
-When players finish all ten daily quests, the journal says “You've unlocked your prize!” Claiming the daily Gem pile keeps the journal open and reveals Extra quests in the top-left of the title bar with a brief gold celebration. The Extra Quests page has a Daily quests button in the same spot. The HUD shortcut changes to Extra Quests for the rest of the day. The extra list shows progress out of 30 with up to three quests open. Claiming a reward opens one replacement.
+When players finish all ten daily quests, the journal says “You've unlocked your prize!” Claiming the daily Gem pile keeps the journal open and reveals Extra quests beside Close on the right side of the title bar with a brief gold celebration. The Extra Quests page has a Daily quests button in the same spot. The HUD shortcut changes to Extra Quests for the rest of the day. The extra list shows progress out of 30 with up to three quests open. Claiming a reward opens one replacement.
 
 Each list includes one Gem purchase at the Items stall. Other objectives include replanting harvested grain, watering (repeat watering counts), picking bushes or trees by harvest action, selling different crops in one sale, having farmers complete two sales, firing a hired farmer, picking up one to five village floor coins, and coming within one farm tile of a windmill. The mixed sale draws a target from two up to the number of available crop kinds, with a minimum target of two. The farmer sale can appear from rebirth one when current wealth exceeds the first hire price, even before hiring. Current wealth adds wallet coins to the highest crop buy price reached and helps determine which crops to offer.
 
