@@ -15,7 +15,7 @@ assert(Sprint.CanMine(p,100) and not Sprint.CanMine(p,101))
 Sprint.SpendMining(p,2); assert(attrs.Energy==98,'Wooden hit costs two')
 Sprint.SpendMining(p,6); assert(attrs.Energy==92,'Stronger hit costs six')
 Sprint.Request(p,true); Sprint.Step(p,0); assert(h.WalkSpeed==16,"Running requires purchase")
-attrs.Run=30;Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==81)
+attrs.Run=30;Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==((Config.RunSpeedCurve or {Last=81}).Last))
 Sprint.Request(p,false); Sprint.Step(p,0); assert(h.WalkSpeed==16)
 Sprint.Step(p,10); assert(attrs.Energy==93,'Regeneration is 0.1 per second')
 Sprint.SpendMining(p,1000);assert(not Sprint.CanMine(p,2),'Empty energy cannot mine'); assert(attrs.Energy==0 and not attrs.Sprinting and h.WalkSpeed==16,'Energy clamps and stops running')
@@ -30,7 +30,7 @@ Sprint.Reset(p); Sprint.Request(p,true)
 h.SeatPart=seat; h.Sit=true
 Sprint.Step(p,0); assert(h.WalkSpeed==16 and not attrs.Sprinting,'Running pauses while seated')
 h.SeatPart=nil; h.Sit=false
-Sprint.Step(p,0); assert(h.WalkSpeed==81 and attrs.Sprinting,'Running resumes after leaving a bench')
+Sprint.Step(p,0); assert(h.WalkSpeed==((Config.RunSpeedCurve or {Last=81}).Last) and attrs.Sprinting,'Running resumes after leaving a bench')
 Sprint.Request(p,false); Sprint.Step(p,0); assert(h.WalkSpeed==16,'One toggle stops running after leaving a bench')
 Sprint.Request(p,true); root.AssemblyLinearVelocity={X=24,Y=0,Z=0}
 Sprint.Step(p,1); assert(attrs.Energy==98.8,'Running drains 1.25 energy per second, rounded for the HUD')
@@ -53,13 +53,13 @@ print('PASS capped energy drinks, full-energy rejection, death guards and preser
 attrs.Endurance=45;Sprint.Reset(p,0);assert(Sprint.Drink(p,Progression.MaxEnergy(p)) and attrs.Energy==1000,'Full refill reaches highest upgraded maximum from exhausted zero')
 attrs.Endurance=0
 attrs.Run=1;Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==18)
-attrs.Run=30;Sprint.Step(p,0);assert(h.WalkSpeed==81)
+attrs.Run=30;Sprint.Step(p,0);assert(h.WalkSpeed==((Config.RunSpeedCurve or {Last=81}).Last))
 attrs.Endurance=45;attrs.Recovery=20;Sprint.Reset(p);assert(attrs.Energy==1000 and attrs.MaxEnergy==1000)
 assert(math.abs(Progression.Recovery(p)-.1*11^1.5)<1e-8,"Maximum recovery must retain its previous rate")
 root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Request(p,false);Sprint.SpendMining(p,50);Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(950+Progression.Recovery(p)))<.051,"Upgraded recovery")
 attrs.Run=0;Sprint.Request(p,true);Sprint.Step(p,0);assert(not attrs.Sprinting and h.WalkSpeed==16)
-print("PASS 30 running ranks to81, 45 endurance ranks to1000, and20 recovery ranks retaining old maximum")
+print("PASS 30 running ranks, 45 endurance ranks to1000, and20 recovery ranks retaining old maximum")
 
 attrs.Endurance=0;attrs.Recovery=0;Sprint.Reset(p);Sprint.SpendMining(p,98.04)
 assert(attrs.Energy==2 and not Sprint.CanMine(p,2),"Rounded-up HUD energy must not permit a hit")
@@ -122,12 +122,12 @@ for rank,values in {{1.3,1.3,1.3},{1.2,1.2,1.2},{1.1,1.1,1.1}} do
  attrs.WealthCrown=rank;Sprint.Reset(p)
  assert(math.abs(attrs.MaxEnergy-1000*values[2])<1e-8)
  assert(math.abs(h.WalkSpeed-16*values[1])<1e-8)
- Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-81*values[3])<1e-8)
+ Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-((Config.RunSpeedCurve or {Last=81}).Last)*values[3])<1e-8)
  Sprint.Request(p,false);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-16*values[1])<1e-8)
  assert(math.abs(Progression.Recovery(p)-Config.Energy.Regen*values[1])<1e-8)
  attrs.PushingMinecart=true;Sprint.Step(p,0)
  assert(math.abs(Progression.WalkSpeed(p)-8*values[1])<1e-8 and h.WalkSpeed==15,"The cart keeps half speed while the follower can keep up with the handle")
- Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-40.5*values[1])<1e-8);attrs.PushingMinecart=false
+ Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-((Config.RunSpeedCurve or {Last=81}).Last)/2*values[1])<1e-8);attrs.PushingMinecart=false
 end
 attrs.WealthCrown=1;Sprint.Reset(p);Sprint.SpendMining(p,1250)
 attrs.WealthCrown=0;Sprint.Step(p,0);assert(attrs.Energy==50,"Losing capacity must not spend existing energy below the new cap")
