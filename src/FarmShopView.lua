@@ -342,6 +342,7 @@ local function watchBonuses(object,player,crop,update)
 	update()
 end
 
+local lightsPreview
 local function foodDetails(equipmentKey)
 	return equipmentKey=="Bread" and {
 		Name="Bread",Icon="Bread",Stats={{"×","Energy recovery","1.5×","96C8A5"},{"#","Uses","1","B7CBDD"},{"s","Duration",duration(Config.Bread.Duration),"E8BA68"}},
@@ -364,7 +365,7 @@ function View.BindItemInfo(tile,itemKey,open)
 	if crop then
 		return View.InfoButton(tile,function() open(crop) end)
 	end
-	if cans[itemKey] or Config.FarmClearingTools[itemKey] or itemKey=="SuperBoosts" or foodDetails(itemKey) then
+	if cans[itemKey] or Config.FarmClearingTools[itemKey] or Config.ChristmasLights[itemKey] or itemKey=="SuperBoosts" or foodDetails(itemKey) then
 		return View.InfoButton(tile,function() open(nil,itemKey) end)
 	end
 end
@@ -373,6 +374,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local can=cans[equipmentKey]
 	local clearing=Config.FarmClearingTools[equipmentKey]
 	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
+	local lights=Config.ChristmasLights[equipmentKey]
 	local food=foodDetails(equipmentKey)
 	local shade=Instance.new("TextButton")
 	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
@@ -404,20 +406,24 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	Instance.new("UICorner",hero).CornerRadius=UDim.new(0,10)
 	if crop then
 		icon(hero,crop,"FarmSeed",60)
+	elseif lights then
+		local image=lightsPreview(hero,equipmentKey=="LargeChristmasLights")
+		image.Size=UDim2.fromScale(1,1)
+		image.Position=UDim2.new()
 	else
 		local can=UI.Preview(hero,sweet and "SuperBoost" or food and food.Icon or clearing and clearing.Icon or "WateringCan",nil,clearing and clearing.Kind or equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
 	local candy=crop and crop.Candy
-	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or clearing and clearing.Name or sweet and "Super-boost" or food and food.Name or can and can.Name or "Item",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or lights and lights.Name or clearing and clearing.Name or sweet and "Super-boost" or food and food.Name or can and can.Name or "Item",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextScaled=true
 	name.TextWrapped=false
 	local titleLimit=Instance.new("UITextSizeConstraint",name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or clearing and "Clearing" or sweet and "Sweet" or food and (food.Category or "Food") or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,lights and "Fairy lights" or candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or clearing and "Clearing" or sweet and "Sweet" or food and (food.Category or "Food") or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
@@ -482,6 +488,9 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			{"Harvests","Harvests",tostring(crop.Harvests),"B7CBDD"},
 			{"SellPrice","Sell each",coins(FarmRebirth.UnitPrice(crop,0,Config.RebirthRules)),"EDC576"},
 			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
+		} or lights and {
+			{"×","Farmer speed","+"..math.round((lights.SpeedMultiplier-1)*100).."%","96C8A5"},
+			{"s","Duration",duration(lights.Duration),"E8BA68"},
 		} or clearing and {
 			{"↻","Uses",tostring(clearing.Uses),"B7CBDD"},
 			{"✂","Tool type",clearing.Kind,"96C8A5"},
@@ -512,7 +521,10 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			if index==4 then harvestValue=value end
 			if index==5 then sellValue=value end
 		end
-		if sweet then
+		if lights then
+			local note=UI.Text(card,"Your farmers move faster while the lights are active.",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
+		elseif sweet then
 			local note=UI.Text(card,"Equip from your Bag, then use it to eat the sweet.",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
 			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif clearing then
@@ -574,7 +586,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		end
 	end
 	local scale=Instance.new("UIScale",card)
-	local height=upgrade and 356 or not crop and (food and (buy and 330 or 300) or clearing and (buy and 300 or 270) or buy and 290 or 234) or buy and 381 or 326
+	local height=upgrade and 356 or not crop and (lights and 218 or food and (buy and 330 or 300) or clearing and (buy and 300 or 270) or buy and 290 or 234) or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
 		if viewport.X<1 or viewport.Y<1 then return end
@@ -680,7 +692,7 @@ local function canes(amount)
 	return compactNumber(amount)..(amount==1 and " candy cane" or " candy canes")
 end
 View.CandyCanes=canes
-local function lightsPreview(parent,large)
+lightsPreview=function(parent,large)
 	local view=Instance.new("ViewportFrame")
 	view.BackgroundTransparency=1
 	view.Ambient=Color3.fromHex("B8C4D1")
@@ -752,7 +764,7 @@ function View.Jingles(context)
 		local image=crop and UI.Preview(tile,"CandyCrop",nil,crop.Id) or can and UI.Preview(tile,"WateringCan",nil,offer.Id) or lights and lightsPreview(tile,offer.Id=="LargeChristmasLights") or UI.Preview(tile,"SuperBoost")
 		image.Size=UDim2.fromOffset(70,70)
 		image.Position=UDim2.new(.5,-35,0,4)
-		local label=UI.Text(tile,lights and (name.."\nFarmers +"..math.round((lights.SpeedMultiplier-1)*100).."% speed · "..duration(lights.Duration)) or name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
+		local label=UI.Text(tile,name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
 		label.Name="Offer"
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
 		price.Name="Price"
