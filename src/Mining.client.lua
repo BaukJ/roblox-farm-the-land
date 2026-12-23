@@ -79,7 +79,7 @@ end
 local selectedFarmAction,nextFarmAction=nil,0
 local farmHoldInput
 local queuedFarmTargets,farmTargetQueue={},{}
-local farmButton
+local farmButton,itemButton
 local function clearFarmTargets()
  table.clear(queuedFarmTargets);table.clear(farmTargetQueue)
 end
@@ -161,9 +161,6 @@ local function farmAction(character,tool)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
  local tutorial=farmTutorialState()
  local now=workspace:GetServerTimeNow()
- local clearing=clearingAction(tool)
- if clearing and tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and canClearCrop(tile,farm,clearing) then return clearing end
- if tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) then return harvestAction end
  -- Beside a rock whose squares are all bought: clear it for Gems.
 	local rock=clearableRock(character,farm)
@@ -172,6 +169,19 @@ local function farmAction(character,tool)
   return clearAction
  end
  if canPlantOnTile(tile,farm) and canPlantForTutorial(tutorial,tool) then return plantAction end
+end
+local function heldFarmItemAction(character,tool)
+ if not FarmPlots or not tool then return end
+ local slot=player:GetAttribute("FarmSlot")
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local farms=map and map:FindFirstChild("Farms")
+ local farm=slot and farms and farms:FindFirstChild(slot)
+ local tile=FarmPlots.StandingTile(character,farm)
+ local tutorial=farmTutorialState()
+ if tutorial.Tutorial~=FarmTutorial.Complete or tutorial.TutorialGoal then return end
+ local clearing=clearingAction(tool)
+ if clearing and canClearCrop(tile,farm,clearing) then return clearing end
+ if tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,workspace:GetServerTimeNow()) then return waterAction end
 end
 local function farmActionTarget(action,character,tool,plotId)
  if not FarmPlots then return false end
@@ -262,7 +272,8 @@ local function pulseFootprint(anchor,id,plantingCrop)
 end
 local function showFarmIntent(part,plantingCrop)
  local keyboard=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
- UI.FlashButton(keyboard and farmButton or ContextActionService:GetButton("MineOre"))
+ local item=selectedFarmAction==waterAction or selectedFarmAction==macheteAction or selectedFarmAction==axeAction
+ UI.FlashButton(keyboard and (item and itemButton or farmButton) or ContextActionService:GetButton(item and "FarmItemUse" or "MineOre"))
  if not part or not part:IsDescendantOf(workspace) then return end
  -- A brief target cue acknowledges the action. Server FX show the result.
  local plotId=part:GetAttribute("PlotId")
@@ -310,15 +321,27 @@ local function equippedAction()
  local tool=character and character:FindFirstChildOfClass("Tool")
  local farming=FarmPlots and farmAction(character,tool)
  if farming then return farming end
+ if FarmPlots then return nil end
  local action=actionFor(tool)
  if action and (player:GetAttribute(action.Stack) or 0)>0 then return action end
 end
-local function availableAction()
- local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- if humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") and (not Config.FarmMode or not player:GetAttribute("LocalDebugEnabled")) then return equippedAction() end
+local function equippedItemAction()
+ local character=player.Character
+ local tool=character and character:FindFirstChildOfClass("Tool")
+ local farming=heldFarmItemAction(character,tool)
+ if farming then return farming end
+ local action=actionFor(tool)
+ if action and not isFarmAction(action) and (player:GetAttribute(action.Stack) or 0)>0 then return action end
 end
-local function useEquippedAction()
- local action=availableAction()
+local function availableAction(item)
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ if humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") and (not Config.FarmMode or not player:GetAttribute("LocalDebugEnabled")) then
+  if item then return equippedItemAction() end
+  return equippedAction()
+ end
+end
+local function useEquippedAction(item)
+ local action=availableAction(item)
  if not action or Input:GetFocusedTextBox() or os.clock()<nextToolUse then return end
  if FarmPlots and isFarmAction(action) then
   local character=player.Character
@@ -332,7 +355,7 @@ local function useEquippedAction()
  end
  nextToolUse=os.clock()+.35
  if action==toolActions.EnergyFudgeTool then
-  UI.FlashButton(Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and farmButton or ContextActionService:GetButton("MineOre"))
+  UI.FlashButton(Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and (itemButton or farmButton) or ContextActionService:GetButton(Config.FarmMode and "FarmItemUse" or "MineOre"))
  end
  if action==toolActions.SnowballTool then
   remotes.MiningRequest:FireServer("ThrowSnowball")
@@ -364,7 +387,7 @@ local function trackTool(tool)
  if not tool:IsA("Tool") or not actionFor(tool) or activations[tool] then return end
  for attribute in buttonOnly do if tool:GetAttribute(attribute)==true then return end end
  activations[tool]=tool.Activated:Connect(function()
-  if availableAction()==actionFor(tool) then useEquippedAction() end
+  if availableAction(true)==actionFor(tool) then useEquippedAction(true) end
  end)
  tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
 end
@@ -418,6 +441,13 @@ local function autoEligible(wall,level,pick)
   and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
 end
 local purchasePriceLabel
+local function beginItemAction(input)
+ local available=availableAction(true)
+ if not available then return false end
+ if isFarmAction(available) then return beginFarmAction(available,input) end
+ useEquippedAction(true)
+ return true
+end
 if Config.FarmMode then
  farmButton=UI.Button(gui,"",UDim2.fromOffset(44,44),UDim2.new(1,-26,1,-220),nil,true)
  farmButton.Name="FarmActionButton"
@@ -427,6 +457,14 @@ if Config.FarmMode then
  farmButton.AutoButtonColor=false
  farmButton.Selectable=false
  farmButton:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
+ itemButton=UI.Button(gui,"",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-274),nil,true)
+ itemButton.Name="FarmItemButton"
+ itemButton.AnchorPoint=Vector2.new(1,.5)
+ itemButton.AutoButtonColor=false
+ itemButton.Selectable=false
+ itemButton.InputBegan:Connect(function(input)
+  if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then beginItemAction(input) end
+ end)
  farmButton.InputBegan:Connect(function(input)
   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
    local available=availableAction()
@@ -441,7 +479,9 @@ if Config.FarmMode then
    pcall(function() touchId=input.TouchId;heldTouchId=farmHoldInput.TouchId end)
    if touchId~=nil and heldTouchId~=nil and touchId==heldTouchId then matchingInput=true end
    if not matchingInput then
-    local originButton=farmButton and farmButton.Visible and farmButton
+     local originButton=selectedFarmAction==waterAction or selectedFarmAction==macheteAction or selectedFarmAction==axeAction
+     originButton=originButton and itemButton or farmButton
+     originButton=originButton and originButton.Visible and originButton
     if originButton then
      local pos=input.Position;local origin=originButton.AbsolutePosition;local size=originButton.AbsoluteSize
      matchingInput=pos.X>=origin.X-12 and pos.X<=origin.X+size.X+12 and pos.Y>=origin.Y-12 and pos.Y<=origin.Y+size.Y+12
@@ -487,7 +527,7 @@ RunService.RenderStepped:Connect(function()
  local pickLocked=automatic and pick and level<pick.RequiredLevel
  local closest, best = nil, Config.MiningRange
  local locked, lockedDistance = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not equippedAction() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
+	if root and humanoid and humanoid.Health > 0 and map and not equippedAction() and not equippedItemAction() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
 		local targets=map:GetChildren();local forest=map:FindFirstChild("Halloween forest");if forest then for _,wall in forest:GetChildren() do table.insert(targets,wall) end end
   local winter=map:FindFirstChild("Christmas valley")
   local mounds=winter and winter:FindFirstChild("Snow mounds")
@@ -539,17 +579,24 @@ RunService.RenderStepped:Connect(function()
  local actionTitle=toolAction and toolAction.Title or (Config.FarmMode and "" or "Mine")
  local farmActionAvailable=FarmPlots and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction)
  local selectedActionAvailable=selectedFarmAction and farmActionTarget(selectedFarmAction,character,tool)==true
+ local selectedItem=selectedFarmAction==waterAction or selectedFarmAction==macheteAction or selectedFarmAction==axeAction
+ local itemAction=Config.FarmMode and availableAction(true)
+ if itemButton then
+  itemButton.Visible=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and itemAction~=nil
+  itemButton.Text=itemAction and itemAction.Title.." [F]" or ""
+  itemButton.BackgroundColor3=selectedItem and selectedActionAvailable and UI.Colors.Accent or UI.Colors.Row
+ end
  if farmButton then
   local desktop=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
   farmButton.Visible=desktop
-  local shownAction=selectedFarmAction and selectedActionAvailable and selectedFarmAction
-   or not selectedFarmAction and toolAction
+  local shownAction=selectedFarmAction and not selectedItem and selectedActionAvailable and selectedFarmAction
+   or (not selectedFarmAction or selectedItem) and toolAction
   local actionReady=shownAction~=nil
   farmButton.Text=shownAction and shownAction.Title.." [E]" or ""
   farmButton.Size=shownAction and UDim2.fromOffset(108,44) or UDim2.fromOffset(44,44)
   farmButton:FindFirstChildOfClass("UICorner").CornerRadius=shownAction and UDim.new(0,7) or UDim.new(1,0)
   farmButton.BackgroundTransparency=shownAction and 0 or .28
-  farmButton.BackgroundColor3=selectedFarmAction and (selectedActionAvailable and UI.Colors.Accent or Color3.fromRGB(67,73,80)) or actionReady and UI.Colors.Row or Color3.fromRGB(67,73,80)
+  farmButton.BackgroundColor3=selectedFarmAction and not selectedItem and (selectedActionAvailable and UI.Colors.Accent or Color3.fromRGB(67,73,80)) or actionReady and UI.Colors.Row or Color3.fromRGB(67,73,80)
   farmButton.TextColor3=actionReady and UI.Colors.Text or Color3.fromRGB(165,170,175)
   farmButton.Active=desktop and actionReady==true
   if selectedFarmAction then
@@ -622,8 +669,9 @@ RunService.RenderStepped:Connect(function()
   end
  end
  local touchActionTitle
- if selectedFarmAction then touchActionTitle=selectedActionAvailable and selectedFarmAction.Title or ""
+ if selectedFarmAction and not selectedItem then touchActionTitle=selectedActionAvailable and selectedFarmAction.Title or ""
  else touchActionTitle=farmActionAvailable and toolAction.Title or actionTitle end
+ if Config.FarmMode and selectedItem then touchActionTitle=toolAction and toolAction.Title or "" end
  local actionChanged=actionTitle~=currentActionTitle
  if actionChanged then currentActionTitle=actionTitle end
  if Config.FarmMode and currentTouchActionTitle~=touchActionTitle then
@@ -635,6 +683,11 @@ RunService.RenderStepped:Connect(function()
  end
  local desktopInput=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  if Config.FarmMode then
+  local itemTouch=ContextActionService:GetButton("FarmItemUse")
+  if itemTouch then
+   UI.TouchActionAroundJump(ContextActionService,"FarmItemUse",175,98,not desktopInput and itemAction~=nil)
+   ContextActionService:SetTitle("FarmItemUse",itemAction and itemAction.Title or "")
+  end
   local farmTouch=ContextActionService:GetButton("MineOre")
   if farmTouch then
    UI.TouchActionAroundJump(ContextActionService,"MineOre",135,98,not desktopInput)
@@ -703,6 +756,20 @@ local function action(_, state)
 	return Enum.ContextActionResult.Pass
 end
 ContextActionService:BindAction("MineOre",action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
+if Config.FarmMode then
+ ContextActionService:BindAction("FarmItemUse",function(_,state)
+  if state==Enum.UserInputState.Begin then
+   if Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+   if beginItemAction(nil) then return Enum.ContextActionResult.Sink end
+  elseif state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then
+   if selectedFarmAction==waterAction or selectedFarmAction==macheteAction or selectedFarmAction==axeAction then
+    endFarmAction();return Enum.ContextActionResult.Sink
+   end
+  end
+  return Enum.ContextActionResult.Pass
+ end,true,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+ ContextActionService:SetTitle("FarmItemUse","")
+end
 ContextActionService:SetTitle("MineOre",Config.FarmMode and "" or "Mine")
 if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,"MineOre",135,98,false)
 else ContextActionService:SetPosition("MineOre",UDim2.fromScale(0.75,0.65)) end

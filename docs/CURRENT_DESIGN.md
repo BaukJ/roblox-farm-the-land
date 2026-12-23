@@ -503,7 +503,9 @@ The coin balance opens the gold chest offers; both small and large chests can be
 
 ## Farm action controls and upgrade pacing (5 December 2026)
 
-Farm keeps the existing action-control style: the rounded text button on desktop and Roblox's built-in touch button on mobile. Hold Harvest, Plant or Water to keep that mode across fields and repeat as the action becomes possible, including after a crop changes state; releasing stops it immediately. Harvesting and watering work from any plot occupied by that crop, including large bushes and trees. The control stays muted when no action mode is available. When a plot can be bought or a boulder cleared, the same action control changes to Buy Plot or Clear. Its coin or gem price stays below the control.
+The farm action button handles Harvest and Plant, plus plot purchases and boulder clearing. A separate held-item button handles eating, drinking, watering and clearing crops. Desktop uses E for the farm action and F for the item. Both controls are available on touch, so a player holding a drink can harvest or drink while standing on a ready crop.
+
+Farm keeps the existing action-control style: rounded text buttons on desktop and Roblox's built-in touch buttons on mobile. Hold Harvest, Plant, Water or crop Clear to repeat eligible actions as the player moves; releasing stops it immediately. Harvesting and watering work from any plot occupied by that crop, including large bushes and trees. The farm action control stays muted when no action mode is available. When a plot can be bought or a boulder cleared, the farm action control changes to Buy Plot or Clear. Its coin or gem price stays below the control.
 
 Walking over any planted crop shows its produce name directly below the Energy bar, in matching text size and without a background. Grain names use the crop name (such as Wheat or Dragon Amaranth), rather than the seed-bag name.
 
@@ -515,7 +517,7 @@ The permanent farm action control has no label when the current tile cannot be h
 
 Each successful player harvest shows the amount and crop produce in the mining toast. Repeated harvests of the same crop add together until the toast disappears; harvesting a different crop starts a new count.
 
-Pressing a farm action flashes the control and briefly lights the target plot or the crop’s full footprint. Holding Plant, Harvest or Water continues to target eligible plots as the player moves. Crop changes, sounds and harvest amounts follow server confirmation.
+Pressing a farm action flashes the control and briefly lights the target plot or the crop’s full footprint. Holding Plant, Harvest, Water or crop Clear continues to target eligible plots as the player moves. Crop changes, sounds and harvest amounts follow server confirmation.
 
 The Plant action is only shown over an owned, empty plot. The HUD Rebirth shortcut fills a gold border clockwise as current-rebirth earnings approach the next token, then resets to an empty border when that token is earned and begins filling toward the following token. It shows the available token award beneath “Rebirth” using three significant figures.
 
