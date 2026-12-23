@@ -169,6 +169,8 @@ In Farm the Land, admin reset clears coins, Gems and Gem purchases, including wa
 
 Admin → Rebirth opens an editor prefilled with the admin's rebirth level and current Rebirth Token balance. Apply sets both values together without performing a rebirth or resetting the farm.
 
+Admin → Earnings opens a similar editor for all-time earnings, earnings since the last rebirth and spendable wallet coins. Apply sets all three together. Current earnings must be at most all-time earnings, and coins must fit within the wallet limit.
+
 In the inherited mining mode, admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, including client dismissal memory. It clears quest counters and movement samples, active minecart records and paused state along with saved cart ownership/cargo. Paid entitlements, receipt history, unused frame credits and pending paid drink/orb/coin delivery remain protected.
 
 Gameplay reset reloads the character, restores full health/energy, and returns it to the village spawn with old position/seat/velocity cleared. Reset closes cached menus/level notices and clears all present or future TipTriggered/TipSeen flags. The welcome card, floor arrows and checklist restart on gameplay reset.

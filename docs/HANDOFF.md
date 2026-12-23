@@ -1,3 +1,9 @@
+## 23 December 2026 - Admin earnings editor
+
+Admin → Earnings edits all-time earnings, earnings since the last rebirth and the spendable coin balance together. It opens with the current values.
+
+Core, Farm and the place build passed. Disposable desktop and Samsung Galaxy A06 landscape sessions verified Apply, and desktop checked that inconsistent earnings leave all three amounts unchanged. The phone simulation verified text-box focus, text entry and a zero coin balance. Studio returned to the default viewport and the fixture was removed before publishing version 753. Live save and rejoin were not tested.
+
 ## 22 December 2026 - Admin rebirth editor
 
 Admin → Rebirth opens two prefilled fields for rebirth level and the current Rebirth Token balance. Apply sets both values together. The existing farm and its current rebirth earnings remain in place.

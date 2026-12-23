@@ -68,28 +68,33 @@ mining.Feedback.OnClientEvent:Connect(function(message)
  end
 end)
 UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Gems and permanent unlocks",UDim2.new(1,-24,0,42),UDim2.new(0,12,1,-44),12)
-local rebirthOpen=false
-local rebirthPanel
-if Config.FarmMode then
- rebirthPanel=Instance.new("Frame")
- rebirthPanel.Name="RebirthPopup"
- rebirthPanel.AnchorPoint=Vector2.new(.5,.5)
- rebirthPanel.Position=UDim2.fromScale(.5,.5)
- rebirthPanel.Size=UDim2.fromOffset(350,260)
- rebirthPanel.BackgroundColor3=UI.Colors.Panel
- rebirthPanel.Visible=false
- rebirthPanel.Parent=gui
- Instance.new("UICorner",rebirthPanel).CornerRadius=UDim.new(0,12)
- Instance.new("UIScale",rebirthPanel)
- UI.Text(rebirthPanel,"REBIRTH",UDim2.new(1,-96,0,44),UDim2.fromOffset(16,4),20)
- UI.Button(rebirthPanel,"Back",UDim2.fromOffset(68,44),UDim2.new(1,-80,0,4),function()
-  rebirthOpen=false;update()
+local activeEditor
+local editors={}
+local function addEditor(title,action,order,fields)
+ local editor=Instance.new("Frame")
+ editor.Name=title.."Popup"
+ editor.AnchorPoint=Vector2.new(.5,.5)
+ editor.Position=UDim2.fromScale(.5,.5)
+ local footer=53+#fields*67
+ editor.Size=UDim2.fromOffset(350,footer+68)
+ editor.BackgroundColor3=UI.Colors.Panel
+ editor.Visible=false
+ editor.Parent=gui
+ editors[action]=editor
+ Instance.new("UICorner",editor).CornerRadius=UDim.new(0,12)
+ Instance.new("UIScale",editor)
+ UI.Text(editor,title:upper(),UDim2.new(1,-96,0,44),UDim2.fromOffset(16,4),20)
+ UI.Button(editor,"Back",UDim2.fromOffset(68,44),UDim2.new(1,-80,0,4),function()
+  activeEditor=nil;update()
  end).Name="Back"
 
- local function field(name,label,y)
-  UI.Text(rebirthPanel,label,UDim2.new(1,-32,0,20),UDim2.fromOffset(16,y),15)
+ local boxes={}
+ for index,field in fields do
+  local key,label=field[1],field[2]
+  local y=53+(index-1)*67
+  UI.Text(editor,label,UDim2.new(1,-32,0,20),UDim2.fromOffset(16,y),15)
   local box=Instance.new("TextBox")
-  box.Name=name
+  box.Name=key
   box.Position=UDim2.fromOffset(16,y+22)
   box.Size=UDim2.new(1,-32,0,44)
   box.BackgroundColor3=UI.Colors.Row
@@ -98,34 +103,44 @@ if Config.FarmMode then
   box.TextSize=19
   box.ClearTextOnFocus=false
   box.Text=""
-  box.Parent=rebirthPanel
+  box.Parent=editor
   Instance.new("UICorner",box).CornerRadius=UDim.new(0,7)
-  return box
+  boxes[key]=box
  end
- local level=field("RebirthLevel","Rebirth level",53)
- local tokens=field("RebirthTokens","Rebirth Tokens (current)",124)
- local result=UI.Text(rebirthPanel,"",UDim2.new(1,-32,0,21),UDim2.fromOffset(16,190),13)
+ local result=UI.Text(editor,"",UDim2.new(1,-32,0,20),UDim2.fromOffset(16,footer),13)
  result.Name="Result"
- local function wholeNumber(box)
-  return tonumber(box.Text:match("^%s*(%d+)%s*$"))
- end
- UI.Button(rebirthPanel,"Apply",UDim2.new(1,-32,0,44),UDim2.fromOffset(16,211),function()
-  local newLevel,newTokens=wholeNumber(level),wholeNumber(tokens)
-  if not newLevel or not newTokens then
-   result.Text="Enter a whole number in both boxes."
-   return
+ UI.Button(editor,"Apply",UDim2.new(1,-32,0,44),UDim2.fromOffset(16,footer+20),function()
+  local values={}
+  for key,box in boxes do
+   local value=tonumber(box.Text)
+   if not value or value<0 or value%1~=0 then
+    result.Text="Enter a whole number in each box."
+    return
+   end
+   values[key]=value
   end
-  mining.GameRequest:FireServer("Debug","SetRebirth",{Level=newLevel,Tokens=newTokens})
+  mining.GameRequest:FireServer("Debug",action,values)
  end).Name="Apply"
  mining.Feedback.OnClientEvent:Connect(function(message,kind)
-  if kind=="SetRebirth" and rebirthOpen then result.Text=message end
+  if kind==action and activeEditor==action then result.Text=message end
  end)
- addAction("Rebirth","SetRebirth",function()
-  level.Text=string.format("%.0f",player:GetAttribute("Rebirths") or 0)
-  tokens.Text=string.format("%.0f",player:GetAttribute("RebirthTokens") or 0)
+ addAction(title,action,function()
+  for _,field in fields do
+   local key,source=field[1],field[3]
+   local value=(if source then player:GetAttribute(source) else player.leaderstats.Cash.Value) or 0
+   boxes[key].Text=string.format(value>=1e17 and "%.17g" or "%.0f",value)
+  end
   result.Text=""
-  rebirthOpen=true;update()
- end).LayoutOrder=2
+  activeEditor=action;update()
+ end).LayoutOrder=order
+end
+if Config.FarmMode then
+ addEditor("Rebirth","SetRebirth",2,{{"Level","Rebirth level","Rebirths"},{"Tokens","Rebirth Tokens (current)","RebirthTokens"}})
+ addEditor("Earnings","SetEarnings",3,{
+  {"AllTime","All-time earnings","AllTimeEarned"},
+  {"Current","Current earnings","RebirthEarned"},
+  {"Coins","Current coins"},
+ })
 end
 local dateOpen=false
 local datePanel=Instance.new("Frame");datePanel.Name="EventDatePopup";datePanel.AnchorPoint=Vector2.new(.5,.5);datePanel.Position=UDim2.fromScale(.5,.5);datePanel.Size=UDim2.fromOffset(460,364);datePanel.BackgroundColor3=UI.Colors.Panel;datePanel.BorderSizePixel=0;datePanel.Visible=false;datePanel.Parent=gui
@@ -195,9 +210,9 @@ end)
 update=function()
  gui.Enabled=player:GetAttribute("AdminEnabled")==true
  local visible=gui.Enabled and player:GetAttribute("LocalDebugEnabled")==true
- if not visible then dateOpen=false;crownOpen=false;rebirthOpen=false end
- panel.Visible=visible and not dateOpen and not crownOpen and not rebirthOpen;datePanel.Visible=visible and dateOpen;crownPanel.Visible=visible and crownOpen and not dateOpen
- if rebirthPanel then rebirthPanel.Visible=visible and rebirthOpen end
+ if not visible then dateOpen=false;crownOpen=false;activeEditor=nil end
+ panel.Visible=visible and not dateOpen and not crownOpen and not activeEditor;datePanel.Visible=visible and dateOpen;crownPanel.Visible=visible and crownOpen and not dateOpen
+ for action,editor in editors do editor.Visible=visible and activeEditor==action end
  fly.Text=player:GetAttribute("StudioFlying") and "Fly: ON • stop" or "Fly: OFF"
  if not panel.Visible then armedUntil=0;reset.Text="Reset progress" end
 end
@@ -206,7 +221,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
 if Config.FarmMode then
- local allowed={Crown=true,CompleteQuests=true,CompleteNextQuest=true,FarmGateStar=true,ItemSpawn=true,God=true,SetRebirth=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={Crown=true,CompleteQuests=true,CompleteNextQuest=true,FarmGateStar=true,ItemSpawn=true,God=true,SetRebirth=true,SetEarnings=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA("GuiButton") then
@@ -225,7 +240,9 @@ UI.Responsive(gui,function(_,viewport)
  grid.CellSize=UDim2.fromOffset(math.floor((width-24-5-(columns-1)*8)/columns),52)
  local dateScale=datePanel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",datePanel)
  dateScale.Scale=math.clamp(math.min(1,(viewport.Y-32)/364,(viewport.X-24)/460),.1,1)
- if rebirthPanel then rebirthPanel.UIScale.Scale=math.min(1,(viewport.Y-32)/260,(viewport.X-24)/350) end
+ for _,editor in editors do
+  editor.UIScale.Scale=math.min(1,(viewport.Y-32)/editor.Size.Y.Offset,(viewport.X-24)/editor.Size.X.Offset)
+ end
 end)
 update()
 

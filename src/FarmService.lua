@@ -2560,6 +2560,22 @@ function Farms.SetAdminRebirth(p,level,tokens)
 	return "Rebirth values applied.",true
 end
 
+function Farms.SetAdminEarnings(p,allTime,current,coins)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	-- The earnings leaderboard scores in hundredths of a coin.
+	if not Rules.Integer(allTime,math.huge) or allTime*100==math.huge or not Rules.Integer(current,math.huge) then
+		return "Enter valid whole earnings amounts."
+	end
+	if current>allTime then return "Current earnings cannot exceed all-time earnings." end
+	if not Rules.Integer(coins,Config.CashMax) then return "Enter a coin balance within the wallet limit." end
+	runtime.Data.AllTimeEarned=allTime
+	runtime.Data.RebirthEarned=current
+	p.leaderstats.Cash.Value=coins
+	setState(p,runtime)
+	return "Earnings and coins applied.",true
+end
+
 function Farms.GrantAdminEarnings(p,amount)
 	local runtime=active[p]
 	if not runtime or not Rules.Integer(amount,Config.CashMax) then return false end
