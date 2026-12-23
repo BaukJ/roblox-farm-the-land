@@ -241,9 +241,18 @@ function Service.TalkFarm(player)
 		FriendPrice=Config.SantaSnowfall.FriendCandyCanes})
 end
 
+local returnOffers=setmetatable({},{__mode="k"})
+function Service.OpenReturn(player)
+	if not returnOffers[player] or not inSnowSeason() then return end
+	farmTalkers[player]="Return"
+	farmSend(player,"ReturnOpen")
+end
+
 function Service.BuySnowfall(player,targetUserId)
 	if not inSnowSeason() then return "Santa only visits when the snow is here." end
-	if not farmTalkers[player] or not nearFarmRoute(player) then return "Talk to Santa before ordering a snowfall." end
+	local returning=farmTalkers[player]=="Return" and returnOffers[player]
+	if not returning and (not farmTalkers[player] or not nearFarmRoute(player)) then return "Talk to Santa before ordering a snowfall." end
+	if returning and targetUserId==nil then return "Choose another player in this server." end
 	if farmJob then return "Santa is already heading to a field." end
 	local targetPlayer=player
 	if targetUserId~=nil then
@@ -258,6 +267,7 @@ function Service.BuySnowfall(player,targetUserId)
 	local balance=player:GetAttribute("CandyCanes") or 0
 	if balance<price then return "You need "..price.." candy canes for a snowfall." end
 	player:SetAttribute("CandyCanes",balance-price)
+	if returning then returnOffers[player]=nil end
 	for talker in farmTalkers do farmTalkers[talker]=nil end
 	farmJobId+=1
 	local job={Id=farmJobId,Buyer=player,TargetPlayer=targetPlayer,Price=price,Target=target,
@@ -281,17 +291,21 @@ function Service.BuySnowfall(player,targetUserId)
 		end
 		job.Applied=true
 		if targetPlayer~=player then
-			remotes.Feedback:FireClient(targetPlayer,"Snowfall brought for you by "..player.DisplayName..".")
+			returnOffers[targetPlayer]=true
+			remotes.Feedback:FireClient(player,"You delivered snowfall to "..targetPlayer.DisplayName)
+			remotes.Feedback:FireClient(targetPlayer,"Snowfall received from "..player.DisplayName..". Return the favour?","SantaGift",{Phase="ReturnNotice"})
+		else
+			remotes.Feedback:FireClient(player,"Snowfall delivered.")
 		end
 		job.SnowfallStartedAt=job.StartedAt+farmTravelSeconds
 		job.SnowfallUntil=snowfallUntil
 		activeFarmSnowfalls[targetPlayer.UserId]=farmJobPayload(job)
 		save(targetPlayer)
-		farmBroadcast("Arrived",job,"Snowfall delivered.",{SnowfallUntil=snowfallUntil})
+		farmBroadcast("Arrived",job,nil,{SnowfallUntil=snowfallUntil})
 		task.delay(math.max(0,job.SnowfallStartedAt+farmSaluteSeconds+job.ReturnSeconds-workspace:GetServerTimeNow()),function()
 			if farmJob~=job then return end
 			farmJob=nil
-			farmBroadcast("Complete",job,"Snowfall delivered.",{SnowfallUntil=snowfallUntil})
+			farmBroadcast("Complete",job,nil,{SnowfallUntil=snowfallUntil})
 		end)
 		task.delay(math.max(0,snowfallUntil-workspace:GetServerTimeNow()),function()
 			local latest=activeFarmSnowfalls[targetPlayer.UserId]
@@ -302,6 +316,7 @@ function Service.BuySnowfall(player,targetUserId)
 end
 
 function Service.Cleanup(player)
+	returnOffers[player]=nil
 	farmTalkers[player]=nil
 	if farmJob and (farmJob.Buyer==player or farmJob.TargetPlayer==player) then
 		cancelFarmJob(farmJob,"Santa had to turn back. The snowfall was cancelled.")

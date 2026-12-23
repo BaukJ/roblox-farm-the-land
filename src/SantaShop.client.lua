@@ -136,6 +136,8 @@ local friendTitle=UI.Text(friends,"Friends Field",UDim2.new(1,-28,0,32),UDim2.fr
 friendTitle.Font=Enum.Font.GothamBold
 friendTitle.TextColor3=rim.Color
 local friendHelp=UI.Text(friends,"Choose another player in this server",UDim2.new(1,-28,0,22),UDim2.fromOffset(14,46),14)
+local friendStatus=UI.Text(friends,"",UDim2.new(1,-28,0,22),UDim2.fromOffset(14,270),13)
+friendStatus.TextColor3=Color3.fromRGB(255,198,171)
 local list=Instance.new("ScrollingFrame")
 list.Name="Players"
 list.Size=UDim2.new(1,-24,0,208)
@@ -151,9 +153,7 @@ layout.Padding=UDim.new(0,6)
 layout.SortOrder=Enum.SortOrder.LayoutOrder
 local empty=UI.Text(friends,"No other players are in this server.",UDim2.new(1,-32,0,46),UDim2.fromOffset(16,145),15)
 empty.Visible=false
-local back=UI.Button(friends,"Back",UDim2.new(.34,-8,0,36),UDim2.new(0,12,0,292))
-local friendClose=UI.Button(friends,"Close",UDim2.new(.34,-8,0,36),UDim2.new(1,-12,0,292))
-friendClose.AnchorPoint=Vector2.new(1,0)
+local friendClose=UI.Button(friends,"Close",UDim2.new(.48,0,0,36),UDim2.new(.26,0,0,292))
 
 local function show(view)
 	gui.Enabled=view~=nil
@@ -167,7 +167,7 @@ local function closeShop()
 end
 close.Activated:Connect(closeShop)
 friendClose.Activated:Connect(closeShop)
-back.Activated:Connect(function() show("Main") end)
+local returnMode=false
 local renderPlayers
 
 local function chooseMyField()
@@ -200,7 +200,7 @@ renderPlayers=function()
 	for index,target in choices do
 		local row=UI.Button(list,"",UDim2.new(1,-8,0,54),nil,function()
 			if not friendsField.Active then return end
-			show("Main")
+			if not returnMode then show("Main") else friends.Visible=false;gui.Enabled=false;player:SetAttribute("LocalSantaShopActive",false) end
 			status.Text="Ordering snowfall for "..target.DisplayName.."…"
 			myField.Active=false
 			friendsField.Active=false
@@ -236,16 +236,49 @@ Players.PlayerRemoving:Connect(function() if friends.Visible then task.defer(ren
 updateBalance()
 player:GetAttributeChangedSignal("CandyCanes"):Connect(function() updateBalance() end)
 
+local noticeGui=Instance.new("ScreenGui")
+noticeGui.Name="Snowfall invitation"
+noticeGui.ResetOnSpawn=false
+noticeGui.DisplayOrder=90
+noticeGui.Parent=player:WaitForChild("PlayerGui")
+local notice=UI.Button(noticeGui,"",UDim2.new(1,-32,0,48),UDim2.new(.5,0,0,72))
+notice.AnchorPoint=Vector2.new(.5,0)
+Instance.new("UISizeConstraint",notice).MaxSize=Vector2.new(470,48)
+notice.TextWrapped=true
+notice.Visible=false
+local noticeRevision=0
+notice.Activated:Connect(function()
+	notice.Visible=false
+	mining.GameRequest:FireServer("SantaFarmReturnOpen")
+end)
+
 mining.Feedback.OnClientEvent:Connect(function(message,cue,payload)
+	if cue=="SantaGift" and typeof(payload)=="table" and payload.Phase=="ReturnNotice" then
+		noticeRevision+=1
+		local revision=noticeRevision
+		notice.Text=message
+		notice.Visible=true
+		task.delay(15,function() if revision==noticeRevision then notice.Visible=false end end)
+		return
+	end
 	if cue~="SantaFarm" or typeof(payload)~="table" then return end
 	if payload.Balance~=nil then updateBalance(payload.Balance) end
 	if payload.Phase=="Close" then
 		show(nil)
 	elseif payload.Phase=="Open" then
+		returnMode=false
 		status.Text=""
 		myField.Active=true
 		friendsField.Active=true
 		show("Main")
+	elseif payload.Phase=="ReturnOpen" then
+		returnMode=true
+		myField.Active=true
+		friendsField.Active=true
+		status.Text=""
+		friendStatus.Text=""
+		renderPlayers()
+		show("Friends")
 	elseif payload.Phase=="Traveling" then
 		show(nil)
 	elseif payload.Phase=="Error" and (payload.BuyerUserId==nil or payload.BuyerUserId==player.UserId) then
@@ -253,7 +286,7 @@ mining.Feedback.OnClientEvent:Connect(function(message,cue,payload)
 		myField.Active=true
 		friendsField.Active=true
 		updateBalance()
-		show("Main")
+		if returnMode then friendStatus.Text=message;renderPlayers();show("Friends") else show("Main") end
 	elseif payload.Phase=="Complete" and payload.BuyerUserId==player.UserId and gui.Enabled then
 		status.Text=message
 	end
