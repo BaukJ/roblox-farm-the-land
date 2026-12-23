@@ -503,7 +503,7 @@ The coin balance opens the gold chest offers; both small and large chests can be
 
 ## Farm action controls and upgrade pacing (5 December 2026)
 
-The farm action button handles Harvest and Plant, plus plot purchases and boulder clearing. A separate held-item button handles eating, drinking, watering and clearing crops. Desktop uses E for the farm action and F for the item. Both controls are available on touch, so a player holding a drink can harvest or drink while standing on a ready crop.
+The farm action button handles Harvest and Plant, plus plot purchases and boulder clearing. A separate held-item button handles eating, drinking, watering and clearing crops. Desktop uses E for the farm action and R for the item. Gamepad uses X and L1 respectively. F and gamepad Y remain available for assigning farmers. Both controls are available on touch, so a player holding a drink can harvest or drink while standing on a ready crop.
 
 Farm keeps the existing action-control style: rounded text buttons on desktop and Roblox's built-in touch buttons on mobile. Hold Harvest, Plant, Water or crop Clear to repeat eligible actions as the player moves; releasing stops it immediately. Harvesting and watering work from any plot occupied by that crop, including large bushes and trees. The farm action control stays muted when no action mode is available. When a plot can be bought or a boulder cleared, the farm action control changes to Buy Plot or Clear. Its coin or gem price stays below the control.
 

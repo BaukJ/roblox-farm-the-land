@@ -583,7 +583,7 @@ RunService.RenderStepped:Connect(function()
  local itemAction=Config.FarmMode and availableAction(true)
  if itemButton then
   itemButton.Visible=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and itemAction~=nil
-  itemButton.Text=itemAction and itemAction.Title.." [F]" or ""
+  itemButton.Text=itemAction and itemAction.Title.." [R]" or ""
   itemButton.BackgroundColor3=selectedItem and selectedActionAvailable and UI.Colors.Accent or UI.Colors.Row
  end
  if farmButton then
@@ -767,7 +767,7 @@ if Config.FarmMode then
    end
   end
   return Enum.ContextActionResult.Pass
- end,true,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+ end,true,Enum.KeyCode.R,Enum.KeyCode.ButtonL1)
  ContextActionService:SetTitle("FarmItemUse","")
 end
 ContextActionService:SetTitle("MineOre",Config.FarmMode and "" or "Mine")
