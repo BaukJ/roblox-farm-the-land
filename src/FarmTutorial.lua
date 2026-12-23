@@ -4,10 +4,11 @@ local Tutorial={
 	Version=5,
 }
 local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=35}
-local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone",Energy="TutorialEnergyDone",Upgrades="TutorialUpgradesDone"}
+local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone",Energy="TutorialEnergyDone",Upgrades="TutorialUpgradesDone",AdvancedFarming="TutorialAdvancedFarmingDone"}
 local phases={Barley="TutorialBarleyPhase",Plot="TutorialPlotPhase",Energy="TutorialEnergyPhase",Upgrades="TutorialUpgradesPhase"}
 local plotPrize=50
-Tutorial.ItemPrizes={Barley="WateringCan",Energy="EnergyDrink",Upgrades="SuperBoost"}
+Tutorial.ItemPrizes={Barley="WateringCan",Energy="EnergyDrink",Upgrades="SuperBoost",AdvancedFarming="EnergyFudge"}
+Tutorial.AdvancedRowSize=5
 Tutorial.RunDestination="PickaxeShop"
 Tutorial.RunDistance=18
 Tutorial.Lessons={
@@ -16,7 +17,51 @@ Tutorial.Lessons={
 	{Id="Plot",Title="Expand your farm",Description="Buy a plot and grow four grains.",Prize=plotPrize.." coins"},
 	{Id="Energy",Title="Energy and recovery",Description="Learn how bread and benches help you recover.",Prize="Energy Drink",Optional=true},
 	{Id="Upgrades",Title="Running upgrade",Description="Buy your first upgrade and try running.",Prize="Super Boost sweet",Optional=true},
+	{Id="AdvancedFarming",Title="Advanced farming",Description="Hold Plant and Harvest as you walk along a row.",Prize="3 Energy Fudge",Optional=true,Exitable=true,
+		Requirements={
+			{Key="Coins",Minimum=50,Label="Have 50 coins"},
+			{Key="ClearTiles",Minimum=Tutorial.AdvancedRowSize,Label="First-row tiles owned and clear",ShowCount=true},
+			{Key="BagSpace",Minimum=20,Label="Have 20 free Bag spaces"},
+		}},
 }
+local lessons={}
+for _,lesson in Tutorial.Lessons do lessons[lesson.Id]=lesson end
+
+function Tutorial.MeetsRequirements(id,values)
+	local lesson=lessons[id]
+	for _,requirement in lesson and lesson.Requirements or {} do
+		if ((values and values[requirement.Key]) or 0)<requirement.Minimum then return false end
+	end
+	return true
+end
+
+function Tutorial.CancelGoal(data)
+	local lesson=lessons[data.TutorialGoal]
+	if not lesson or not lesson.Exitable then return false end
+	data.TutorialGoal=nil
+	data.TutorialAdvancedFarmingProgress=nil
+	return true
+end
+
+function Tutorial.AdvancedColumn(data)
+	if data.TutorialGoal~="AdvancedFarming" then return nil end
+	local progress=data.TutorialAdvancedFarmingProgress or 0
+	local size=Tutorial.AdvancedRowSize
+	if progress<size then return nil end
+	if progress<2*size then return progress-size+1 end
+	return 3*size-progress
+end
+
+function Tutorial.AdvanceFarming(data)
+	local progress=(data.TutorialAdvancedFarmingProgress or 0)+1
+	if progress==3*Tutorial.AdvancedRowSize then
+		data.TutorialAdvancedFarmingProgress=nil
+		data.TutorialGoal=nil
+		data.TutorialGoalPrize="AdvancedFarming"
+	else
+		data.TutorialAdvancedFarmingProgress=progress
+	end
+end
 
 function Tutorial.Done(data,id)
 	if id=="Welcome" then return data.Tutorial==Tutorial.Complete or data.TutorialSkipped==true end
@@ -111,6 +156,11 @@ function Tutorial.Restore(data,seeds,wheat)
 		data.TutorialCompletionPending=data.TutorialCompletionPending==true
 	end
 	if not goals[data.TutorialGoal] or data[goals[data.TutorialGoal]]==true then data.TutorialGoal=nil end
+	if data.TutorialGoal=="AdvancedFarming" then
+		data.TutorialAdvancedFarmingProgress=math.clamp(math.floor(tonumber(data.TutorialAdvancedFarmingProgress) or 0),0,3*Tutorial.AdvancedRowSize-1)
+	else
+		data.TutorialAdvancedFarmingProgress=nil
+	end
 	if not goals[data.TutorialGoalPrize] or data[goals[data.TutorialGoalPrize]]==true then data.TutorialGoalPrize=nil end
 end
 
@@ -133,11 +183,17 @@ function Tutorial.Bought(data,id)
 	return true
 end
 function Tutorial.GoalPhase(data,goal)
-	local field=phases[goal or data.TutorialGoal]
+	goal=goal or data.TutorialGoal
+	if goal=="AdvancedFarming" then
+		local progress=data.TutorialAdvancedFarmingProgress or 0
+		return progress<Tutorial.AdvancedRowSize and "Buy" or progress<2*Tutorial.AdvancedRowSize and "Plant" or "Harvest"
+	end
+	local field=phases[goal]
 	return field and (data[field] or "Buy")
 end
 
 function Tutorial.CanBuy(data,id)
+	if data.TutorialGoal=="AdvancedFarming" then return id=="Wheat" and Tutorial.GoalPhase(data)=="Buy" end
 	if data.TutorialGoal then return data.TutorialGoal=="Barley" and id=="Barley" and Tutorial.GoalPhase(data)=="Buy" end
 	local step=Tutorial.Step(data)
 	return step==Tutorial.Complete or step==Tutorial.Buy and id=="Wheat"
@@ -146,6 +202,7 @@ end
 function Tutorial.CanPlant(data,kind,id,grain)
 	if data.TutorialGoal then
 		if Tutorial.GoalPhase(data)~="Plant" then return false end
+		if data.TutorialGoal=="AdvancedFarming" then return id=="Wheat" and kind=="Seed" end
 		if data.TutorialGoal=="Plot" then return grain and kind=="Produce" and id==data.TutorialPlotGrain end
 		return id=="Barley"
 	end
@@ -155,6 +212,7 @@ function Tutorial.CanPlant(data,kind,id,grain)
 end
 
 function Tutorial.CanHarvest(data,id,grain)
+	if data.TutorialGoal=="AdvancedFarming" then return id=="Wheat" and Tutorial.GoalPhase(data)=="Harvest" end
 	if data.TutorialGoal then return grain and Tutorial.GoalPhase(data)=="Harvest" end
 	local step=Tutorial.Step(data)
 	return step==Tutorial.Complete or id=="Wheat" and (step==Tutorial.Harvest or step==Tutorial.PlantTwo or step==Tutorial.HarvestTwo)
@@ -217,14 +275,16 @@ end
 function Tutorial.CompletionVisible(data)
 	return data.TutorialCompletionPending==true and not data.TutorialSkipped and data.TutorialGoal==nil
 end
-function Tutorial.SelectGoal(data,goal,ownsRun)
+function Tutorial.SelectGoal(data,goal,ownsRun,requirements)
 	if type(goal)~="string" or not goals[goal] or Tutorial.Done(data,goal) or data.TutorialGoal or data.TutorialGoalPrize then return false end
-	if goal=="Upgrades" then
-		if ownsRun or not Tutorial.BasicsDone(data) then return false end
-	elseif goal=="Energy" then
+	if not Tutorial.MeetsRequirements(goal,requirements) then return false end
+	if goal=="AdvancedFarming" or goal=="Energy" then
 		if not Tutorial.BasicsDone(data) then return false end
+	elseif goal=="Upgrades" then
+		if ownsRun or not Tutorial.BasicsDone(data) then return false end
 	elseif not Tutorial.Done(data,"Welcome") then return false end
 	data.TutorialGoal=goal
+	if goal=="AdvancedFarming" then data.TutorialAdvancedFarmingProgress=0 end
 	return true
 end
 

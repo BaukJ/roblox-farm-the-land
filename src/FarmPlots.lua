@@ -54,6 +54,11 @@ local function widthGroup(row)
 	return math.ceil(oldRow/3)
 end
 
+-- Left to right as seen from the farm entrance.
+function Plots.FirstRowTile(column)
+	return column and Plots.Index["1:"..(3-column)]
+end
+
 function Plots.Rise(terrace)
 	if terrace<=1 then return 0 end
 	if terrace==2 then return Plots.FirstRise end

@@ -650,6 +650,16 @@ local function tutorialBlocked()
 		or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSantaActive")
 end
 local menuOpen=false
+local requirementsLesson
+local function requirementValues()
+	local stats=player:FindFirstChild("leaderstats")
+	local cash=stats and stats:FindFirstChild("Cash")
+	return {
+		Coins=cash and cash.Value or 0,
+		ClearTiles=player:GetAttribute("FarmTutorialClearFirstRow") or 0,
+		BagSpace=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)),
+	}
+end
 local updateCompletion
 local function mustChooseBasic()
 	return player:GetAttribute("FarmTutorialWelcomeDone") and not player:GetAttribute("FarmTutorialBasicsDone")
@@ -667,7 +677,10 @@ end
 local completion
 completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function()
 	if (player:GetAttribute("FarmTutorialCoins") or 0)>0 or player:GetAttribute("FarmTutorialGoalPrize") then return end
-	if not mustChooseBasic() then
+	if requirementsLesson then
+		requirementsLesson=nil
+		updateCompletion()
+	elseif not mustChooseBasic() then
 		menuOpen=false
 		updateCompletion()
 	end
@@ -697,11 +710,16 @@ local optionalShown=false
 for index,lesson in Tutorial.Lessons do
 	if lesson.Optional and not optionalShown then
 		optionalShown=true
-		lessonHeading("OptionalHeading","Optional Tutorials",index*2-1)
+		lessonHeading("ExtraHeading","Extra Tutorials",index*2-1)
 	end
 	local row=UI.Button(list,"",UDim2.new(1,-10,0,58),nil,function()
 		if lesson.Id=="Energy" and bagFull() then
 			note.Text="Free one Bag space before starting."
+			return
+		end
+		if not Tutorial.MeetsRequirements(lesson.Id,requirementValues()) then
+			requirementsLesson=lesson
+			updateCompletion()
 			return
 		end
 		chooseGoal(lesson.Id)
@@ -723,6 +741,34 @@ ownsRunOverlay.BackgroundTransparency=.06
 ownsRunOverlay.ZIndex=3
 Instance.new("UICorner",ownsRunOverlay).CornerRadius=UDim.new(0,8)
 local claimButton=card.Continue
+local cancelLesson=UI.Button(card,"Cancel tutorial",UDim2.new(.5,-28,0,42),UDim2.new(0,24,1,-52),function()
+	Shared.ShopRequest:FireServer("FarmTutorialCancelGoal")
+end)
+cancelLesson.Name="CancelTutorial"
+cancelLesson.BackgroundColor3=Color3.fromHex("81483F")
+cancelLesson.Visible=false
+local checklist=panel(card,"Requirements","213638",24,61,492,114,8)
+checklist.Visible=false
+local checkRows={}
+local function showRequirements(lesson,values)
+	checklist.Visible=lesson~=nil
+	if not lesson then return end
+	for index,requirement in lesson.Requirements do
+		local row=checkRows[index]
+		if not row then
+			row=UI.Text(checklist,"",UDim2.new(1,-32,0,32),UDim2.fromOffset(16,9+(index-1)*32),18)
+			row.TextXAlignment=Enum.TextXAlignment.Left
+			checkRows[index]=row
+		end
+		local value=values[requirement.Key]
+		local met=value>=requirement.Minimum
+		row.Text=(met and "✓  " or "□  ")..requirement.Label
+			..(requirement.ShowCount and ("  "..value.."/"..requirement.Minimum) or "")
+		row.TextColor3=met and Color3.fromHex("ADE8A8") or UI.Colors.Text
+	end
+	for index=#lesson.Requirements+1,#checkRows do checkRows[index].Visible=false end
+	for index=1,#lesson.Requirements do checkRows[index].Visible=true end
+end
 local summary=UI.Text(card,"",UDim2.new(1,-48,0,56),UDim2.fromOffset(24,51),18)
 summary.Name="CurrentLessonDescription";summary.Visible=false
 local summaryPrize=UI.Text(card,"",UDim2.new(1,-48,0,28),UDim2.fromOffset(24,108),17)
@@ -734,11 +780,12 @@ expansion.Value=0
 local renderExpansion
 local function layoutCompletion()
 	local viewport=completion.Gui.AbsoluteSize
-	local height=summary.Visible and 198 or math.clamp(viewport.Y-18,370,478)
+	local height=checklist.Visible and 239 or summary.Visible and 198 or math.clamp(viewport.Y-18,370,478)
 	card.Size=UDim2.fromOffset(540,height)
 	completion.Title.Position=UDim2.fromOffset(24,8)
 	completion.Title.Size=UDim2.new(1,-48,0,42);completion.Title.TextSize=25
-	claimButton.Position=UDim2.new(0,24,1,-52);claimButton.Size=UDim2.new(1,-48,0,42)
+	claimButton.Position=cancelLesson.Visible and UDim2.new(.5,4,1,-52) or UDim2.new(0,24,1,-52)
+	claimButton.Size=cancelLesson.Visible and UDim2.new(.5,-28,0,42) or UDim2.new(1,-48,0,42)
 	claimButton.TextSize=17
 	layoutScale=math.max(.1,math.min(1,(viewport.X-24)/540,(viewport.Y-16)/height))
 	if renderExpansion then renderExpansion() end
@@ -855,6 +902,7 @@ updateCompletion=function()
 	elseif pending and not previousPending or prize and prize~=previousPrize then
 		menuOpen=true
 	end
+	if not ready or goal or prize then requirementsLesson=nil end
 	previousPending,previousPrize,previousGoal=pending,prize,goal
 	local blocked=tutorialBlocked() or player:GetAttribute("LocalWelcomeModal")
 	local show=ready and menuOpen and not blocked
@@ -867,12 +915,16 @@ updateCompletion=function()
 	local coinsPending=(player:GetAttribute("FarmTutorialCoins") or 0)>0
 	local activeLesson=not prize and (goal or not welcomeDone and "Welcome")
 	local current=activeLesson and lessonRows[activeLesson].Lesson or nil
-	if summary.Visible~=(current~=nil) then
-		summary.Visible=current~=nil
-		summaryPrize.Visible=summary.Visible
-		list.Visible=not summary.Visible
-		layoutCompletion()
-	end
+	local values=requirementValues()
+	local layoutChanged=summary.Visible~=(current~=nil) or checklist.Visible~=(requirementsLesson~=nil)
+	local canCancel=current and current.Exitable==true
+	if cancelLesson.Visible~=(canCancel==true) then layoutChanged=true end
+	cancelLesson.Visible=canCancel==true
+	summary.Visible=current~=nil
+	summaryPrize.Visible=summary.Visible
+	list.Visible=not summary.Visible and not requirementsLesson
+	showRequirements(requirementsLesson,values)
+	if layoutChanged then layoutCompletion() end
 	if current then
 		summary.Text=current.Description
 		summaryPrize.Text="Prize: "..current.Prize
@@ -890,22 +942,23 @@ updateCompletion=function()
 		local eligible=lesson.Optional and basicsDone
 			or not lesson.Optional and id~="Welcome" and welcomeDone and (id~="Plot" or price~=nil or phase~="Buy")
 		local available=eligible and not owned and not complete and not active and not goal and not coinsPending and not prize
+		local unmet=available and not Tutorial.MeetsRequirements(id,values)
 		if not complete then allDone=false end
 		if id=="Upgrades" then ownsRunOverlay.Visible=owned end
 		state.Row.Interactable=available==true
 		state.Row.Selectable=available==true
 		state.Row.AutoButtonColor=available==true
-		state.Row.BackgroundColor3=complete and Color3.fromHex("76592E") or (available or active) and Color3.fromHex("416C4A") or Color3.fromHex("465053")
-		local action=complete and "Completed" or active and "In progress" or not available and "Locked" or (price and phase=="Buy" and (Catalog.FormatCoins(price).." coins to start") or "Available")
+		state.Row.BackgroundColor3=complete and Color3.fromHex("76592E") or unmet and Color3.fromHex("82513B") or (available or active) and Color3.fromHex("416C4A") or Color3.fromHex("465053")
+		local action=complete and "Completed" or active and "In progress" or not available and "Locked" or unmet and "View requirements" or (price and phase=="Buy" and (Catalog.FormatCoins(price).." coins to start") or "Available")
 		state.Status.Text=action.." · Prize: "..lesson.Prize
 	end
 	local mustChoose=mustChooseBasic()
-	skip.Visible=not current and mustChoose and not coinsPending and not prize
+	skip.Visible=not current and not requirementsLesson and mustChoose and not coinsPending and not prize
 	claimButton.Visible=not skip.Visible
 	claimButton.Interactable=not coinsPending and not prize and not mustChoose
 	if current or not bagFull() or not menuOpen then note.Text="" end
 	shortcut.Visible=ready and not allDone and not showCelebration and not blocked and not player:GetAttribute("LocalShopActive")
-	completion.Title.Text=current and current.Title or prize and "Tutorial complete!" or "Tutorials"
+	completion.Title.Text=requirementsLesson and "Requirements" or current and current.Title or prize and "Tutorial complete!" or "Tutorials"
 	if not showCelebration then celebrated=false
 	elseif prize and not celebrated then celebrated=true;fanfare() end
 end
@@ -1087,7 +1140,7 @@ worldHighlight.Parent=workspace
 
 local function coachOptionalLesson(lesson,phase,visible,goal,shop)
 	local control
-	local optional=lesson=="Energy" or lesson=="Upgrades"
+	local optional=lesson=="Energy" or lesson=="Upgrades" or lesson=="AdvancedFarming"
 	if optional and not modalOwned then
 		local shopGui=player.PlayerGui:FindFirstChild("GameInterface")
 		local mode=player:GetAttribute("LocalMenuMode")
@@ -1132,6 +1185,32 @@ local function nextGoal(own,root)
 				if visible and root then goal=Route.RestBench(world,root.Position) end
 			else
 				goalText.Text="Bread boosts recovery."
+			end
+		elseif chosenGoal=="AdvancedFarming" then
+			local progress=player:GetAttribute("FarmTutorialAdvancedFarmingProgress") or 0
+			local size=Tutorial.AdvancedRowSize
+			if phase=="Buy" then
+				goalText.Text=("Buy %d Wheat seeds · %d/%d"):format(size,progress,size)
+				if visible then shop="PickaxeShop" end
+			else
+				local column=Tutorial.AdvancedColumn({TutorialGoal=chosenGoal,TutorialAdvancedFarmingProgress=progress})
+				local id=Plots.FirstRowTile(column)
+				if visible and own and id then goal=own:FindFirstChild("Plot "..id) end
+				local planting=phase=="Plant"
+				local count=progress-(planting and size or 2*size)
+				local title=planting and "Plant" or "Harvest"
+				local input=Input.PreferredInput
+				local control=input==Enum.PreferredInput.Touch and title or input==Enum.PreferredInput.Gamepad and "X" or title.." or E"
+				goalText.Text=("Hold %s. Walk %s along row 1. %d/%d"):format(control,planting and "left to right" or "right to left",count,size)
+				if planting then
+					local character=player.Character
+					local tool=character and character:FindFirstChildOfClass("Tool")
+					if not tool or tool:GetAttribute("FarmPlantable")~="Seed:Wheat" then
+						goalText.Text="Equip Wheat seeds from your Bag."
+					end
+				elseif goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
+					goalText.Text="Wait for the Wheat to ripen."
+				end
 			end
 		elseif chosenGoal=="Upgrades" then
 			if phase=="Buy" then

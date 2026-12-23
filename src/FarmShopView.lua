@@ -635,6 +635,11 @@ local function cropLockBadge(row)
 	return badge
 end
 
+local function buyingTutorialWheat(player)
+	return player:GetAttribute("FarmTutorial")==Tutorial.Buy
+		or player:GetAttribute("FarmTutorialGoal")=="AdvancedFarming" and player:GetAttribute("FarmTutorialGoalPhase")=="Buy"
+end
+
 function View.Shop(context,page)
 	local function jump(label,dest,height)
 		local row=UI.Row(context.Body,height or 56)
@@ -644,7 +649,7 @@ function View.Shop(context,page)
 		local player=context.Player
 		View.Categories(context.Body,"CropCategories",{
 			{Id="Grains",Title="Grains",Icon=View.CategoryIcons.Grains,
-				Guide=player:GetAttribute("FarmTutorial")==Tutorial.Buy or player:GetAttribute("LocalFarmBarleyGuide")==true},
+				Guide=buyingTutorialWheat(player) or player:GetAttribute("LocalFarmBarleyGuide")==true},
 			{Id="Bushes",Title="Bushes",Icon=View.CategoryIcons.Bushes},
 			{Id="Saplings",Title="Trees",Icon=View.CategoryIcons.Saplings},
 		},context.Navigate)
@@ -660,7 +665,7 @@ function View.Shop(context,page)
 		row.Name="Seed_"..crop.Id
 		local priceLabel=UI.Text(row,"",UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.BindItemInfo(row,"Seed:"..crop.Id,context.Info)
-		UI.TutorialGlow(row,(crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy)
+		UI.TutorialGlow(row,(crop.Id=="Wheat" and buyingTutorialWheat(context.Player))
 			or (crop.Id=="Barley" and context.Player:GetAttribute("LocalFarmBarleyGuide")==true))
 		local function updateRow()
 			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)

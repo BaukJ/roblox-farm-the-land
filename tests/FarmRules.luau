@@ -206,6 +206,43 @@ Tutorial.Restore(skipped,0,0)
 assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.ClaimItem(skipped))
 print("PASS: wheat tutorial batches, early harvest, partial sales, saved progress and legacy migration")
 
+do
+	local data={TutorialVersion=Tutorial.Version}
+	Tutorial.Adopt(data)
+	local lesson="AdvancedFarming"
+	local ready={Coins=50,ClearTiles=5,BagSpace=20}
+	for key,value in ready do
+		local unmet=table.clone(ready)
+		unmet[key]=value-1
+		assert(not Tutorial.SelectGoal(data,lesson,nil,unmet),key)
+	end
+	assert(Tutorial.SelectGoal(data,"Energy") and not Tutorial.CancelGoal(data))
+	Tutorial.Adopt(data)
+	assert(Tutorial.SelectGoal(data,lesson,nil,ready))
+	assert(Tutorial.AdvancedColumn(data)==nil and Tutorial.CanBuy(data,"Wheat") and not Tutorial.CanBuy(data,"Barley"))
+	Tutorial.AdvanceFarming(data)
+	assert(Tutorial.CancelGoal(data) and Tutorial.SelectGoal(data,lesson,nil,ready))
+	assert(data.TutorialAdvancedFarmingProgress==0)
+	for column=1,5 do
+		assert(Plots.Tiles[Plots.FirstRowTile(column)].X==3-column)
+		Tutorial.AdvanceFarming(data)
+	end
+	for column=1,5 do
+		assert(Tutorial.GoalPhase(data)=="Plant" and Tutorial.AdvancedColumn(data)==column)
+		assert(Tutorial.CanPlant(data,"Seed","Wheat",true) and not Tutorial.CanPlant(data,"Produce","Wheat",true))
+		Tutorial.AdvanceFarming(data)
+	end
+	Tutorial.Restore(data,0,0)
+	for column=5,1,-1 do
+		assert(Tutorial.GoalPhase(data)=="Harvest" and Tutorial.AdvancedColumn(data)==column)
+		assert(Tutorial.CanHarvest(data,"Wheat",true) and not Tutorial.CanHarvest(data,"Barley",true))
+		Tutorial.AdvanceFarming(data)
+	end
+	assert(not Tutorial.CancelGoal(data) and Tutorial.ClaimItem(data)=="EnergyFudge")
+	assert(Tutorial.ClaimItem(data)==nil and not Tutorial.SelectGoal(data,lesson,nil,ready))
+end
+print("PASS: advanced farming requirements, cancellation, row order, resume and one-time prize")
+
 local function fakeTile(attrs)
 	return {GetAttribute=function(_,key) return attrs[key] end}
 end

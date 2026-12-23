@@ -276,6 +276,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
 	elseif category=="FarmSecondGateUnlock" then message=Farm.UnlockSecondGate(player)
  elseif category=="FarmTutorialCollectCoins" then message=Farm.CollectTutorialCoins(player)
  elseif category=="FarmTutorialSelectGoal" then message=Farm.SelectTutorialGoal(player,id)
+ elseif category=="FarmTutorialCancelGoal" then Farm.CancelTutorialGoal(player)
  elseif category=="FarmTutorialSkipBasics" then Farm.SkipBasicTutorials(player)
 	elseif category=="FarmTutorialBuyShopOpened" then Farm.BuyShopOpened(player)
  elseif category=="FarmWelcomeSeen" then Farm.WelcomeSeen(player)
