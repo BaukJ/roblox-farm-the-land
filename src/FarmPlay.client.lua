@@ -368,7 +368,7 @@ local function farmerTile(tile)
 	if anchor and anchor:GetAttribute("FarmerCrop") then return anchor end
 end
 
-local farmerButton=UI.Button(gui,"Farmer",UDim2.fromOffset(108,44),UDim2.new(1,-144,1,-220))
+local farmerButton=UI.Button(gui,"Farmer",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-166))
 farmerButton.Name="AssignFarmer"
 farmerButton.AnchorPoint=Vector2.new(1,.5)
 farmerButton.Visible=false
@@ -446,7 +446,13 @@ Actions:BindAction("AssignFarmer",function(_,state,input)
 	return Enum.ContextActionResult.Pass
 end,true,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
 Actions:SetTitle("AssignFarmer","Farmer")
-UI.TouchActionAroundJump(Actions,"AssignFarmer",180,98,false)
+local function positionFarmerTouch(visible)
+	UI.TouchActionAroundJump(Actions,"AssignFarmer",220,88,visible)
+	local touch=player.PlayerGui:FindFirstChild("TouchGui")
+	local jump=touch and touch:FindFirstChild("JumpButton",true)
+	if not jump or not jump.Visible then UI.TouchAction(Actions,"AssignFarmer",245,115,visible,false) end
+end
+positionFarmerTouch(false)
 local outline=Instance.new("Folder",workspace)
 outline.Name="PlantingOutline"
 local outlineEdges={}
@@ -556,7 +562,7 @@ Run.RenderStepped:Connect(function(dt)
 	farmerButton.BackgroundColor3=tile and tile:GetAttribute("FarmerAssigned") and Color3.fromRGB(45,106,151) or UI.Colors.Row
 	local touchButton=Actions:GetButton("AssignFarmer")
 	if touchButton then
-		UI.TouchActionAroundJump(Actions,"AssignFarmer",180,98,not desktopInput and farmerAvailable)
+		positionFarmerTouch(not desktopInput and farmerAvailable)
 		local tint=tile and tile:GetAttribute("FarmerAssigned") and Color3.fromRGB(75,174,232) or farmerAvailable and Color3.new(1,1,1) or Color3.fromRGB(150,155,162)
 		touchButton.ImageColor3=tint
 		local icon=touchButton:FindFirstChild("ActionIcon")

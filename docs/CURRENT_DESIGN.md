@@ -505,6 +505,8 @@ The coin balance opens the gold chest offers; both small and large chests can be
 
 The farm action button handles Harvest and Plant, plus plot purchases and boulder clearing. A separate held-item button handles eating, drinking, watering and clearing crops. Desktop uses E for the farm action and R for the item. Gamepad uses X and L1 respectively. F and gamepad Y remain available for assigning farmers. Both controls are available on touch, so a player holding a drink can harvest or drink while standing on a ready crop.
 
+The Farmer button sits directly below the farm action button on desktop and lower along the touch control arc, beyond the held-item button.
+
 Farm keeps the existing action-control style: rounded text buttons on desktop and Roblox's built-in touch buttons on mobile. Hold Harvest, Plant, Water or crop Clear to repeat eligible actions as the player moves; releasing stops it immediately. Harvesting and watering work from any plot occupied by that crop, including large bushes and trees. The farm action control stays muted when no action mode is available. When a plot can be bought or a boulder cleared, the farm action control changes to Buy Plot or Clear. Its coin or gem price stays below the control.
 
 Walking over any planted crop shows its produce name directly below the Energy bar, in matching text size and without a background. Grain names use the crop name (such as Wheat or Dragon Amaranth), rather than the seed-bag name.
