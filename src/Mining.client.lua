@@ -170,10 +170,16 @@ local function farmAction(character,tool)
  if tutorial.TutorialGoal=="AdvancedFarming" then
   local phase=FarmTutorial.GoalPhase(tutorial)
   if rowPhase then return selectedFarmAction end
-  local first=FarmTutorial.RowColumn(phase,0)
-  if not first or not tile or tile:GetAttribute("PlotId")~=FarmPlots.FirstRowTile(first) then return end
+  local nextColumn=FarmTutorial.AdvancedColumn(tutorial)
+  if not nextColumn or not tile then return end
+  -- Players may still be standing on the tile they just finished when they retry.
+  local id=tile:GetAttribute("PlotId")
+  local done=tutorial.TutorialAdvancedFarmingProgress%FarmTutorial.AdvancedRowSize
+  local previous=FarmTutorial.RowColumn(phase,done-1)
+  local atPrevious=previous and id==FarmPlots.FirstRowTile(previous)
+  if not atPrevious and id~=FarmPlots.FirstRowTile(nextColumn) then return end
   if phase=="Plant" and tool and tool:GetAttribute("FarmPlantable")=="Seed:Wheat" then return plantAction end
-  if phase=="Harvest" and FarmPlots.HarvestReady(tile,farm,workspace:GetServerTimeNow()) then return harvestAction end
+  if phase=="Harvest" and (atPrevious or FarmPlots.HarvestReady(tile,farm,workspace:GetServerTimeNow())) then return harvestAction end
   return
  end
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
@@ -325,7 +331,7 @@ local function followRow(character)
  local tile=FarmPlots.StandingTile(character,farm)
  if not tile then return end
  local id=tile:GetAttribute("PlotId")
- local column=FarmTutorial.RowColumn(rowPhase,player:GetAttribute("FarmTutorialRowCount") or 0)
+ local column=FarmTutorial.HeldColumn(farmTutorialState(),rowPhase)
  if not column or id~=FarmPlots.FirstRowTile(column) then return end
  remotes.ShopRequest:FireServer("FarmTutorialRowTile",id)
  nextFarmAction=os.clock()+.09

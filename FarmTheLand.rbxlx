@@ -4919,7 +4919,7 @@ function Tutorial.CancelGoal(data)
 	return true
 end
 
--- Crop transactions persist. The walk across the row starts over on each press.
+-- Releasing the button clears the hold. Only completed crop actions advance the row.
 function Tutorial.RowColumn(phase,count)
 	if count&lt;0 or count&gt;=Tutorial.AdvancedRowSize then return nil end
 	if phase==&quot;Plant&quot; then return count+1 end
@@ -4931,12 +4931,9 @@ function Tutorial.AdvancedColumn(data)
 	return Tutorial.RowColumn(Tutorial.GoalPhase(data),(data.TutorialAdvancedFarmingProgress or 0)%Tutorial.AdvancedRowSize)
 end
 
-function Tutorial.RowStep(data,hold,column)
-	if not hold or data.TutorialGoal~=&quot;AdvancedFarming&quot; or hold.Phase~=Tutorial.GoalPhase(data) then return end
-	if not column or column~=Tutorial.RowColumn(hold.Phase,hold.Count) then return end
-	local worked=data.TutorialAdvancedFarmingProgress%Tutorial.AdvancedRowSize
-	if hold.Count&lt;worked then return &quot;Retrace&quot; end
-	if hold.Count==worked then return hold.Phase end
+function Tutorial.HeldColumn(data,phase)
+	if not phase or phase~=Tutorial.GoalPhase(data) then return nil end
+	return Tutorial.AdvancedColumn(data)
 end
 
 function Tutorial.AdvanceFarming(data)
@@ -14464,11 +14461,6 @@ local function clearFirstRowTiles(runtime)
 	return count
 end
 
-local function stopRow(p,runtime)
-	runtime.RowHold=nil
-	p:SetAttribute(&quot;FarmTutorialRowCount&quot;,0)
-end
-
 setState=function(p, runtime)
 	if runtime.BatchState then
 		runtime.StateDirty=true
@@ -14509,8 +14501,8 @@ setState=function(p, runtime)
 	p:SetAttribute(&quot;FarmTutorialCompletion&quot;,Tutorial.CompletionVisible(data))
 	p:SetAttribute(&quot;FarmTutorialGoal&quot;,data.TutorialGoal)
 	local phase=Tutorial.GoalPhase(data)
-	if runtime.RowHold and (data.TutorialGoal~=&quot;AdvancedFarming&quot; or phase~=runtime.RowHold.Phase) then
-		stopRow(p,runtime)
+	if runtime.RowHold and (data.TutorialGoal~=&quot;AdvancedFarming&quot; or phase~=runtime.RowHold) then
+		runtime.RowHold=nil
 	end
 	p:SetAttribute(&quot;FarmTutorialGoalPhase&quot;,phase)
 	p:SetAttribute(&quot;FarmTutorialAdvancedFarmingProgress&quot;,data.TutorialAdvancedFarmingProgress)
@@ -17084,11 +17076,11 @@ function Farms.TutorialHold(p,phase)
 	if not runtime or runtime.Data.TutorialGoal~=&quot;AdvancedFarming&quot; then return end
 	if phase==false then
 		if runtime.RowHold then
-			stopRow(p,runtime)
+			runtime.RowHold=nil
 			Shared.ShopRequest:FireClient(p,&quot;FarmTutorialRowReleased&quot;)
 		end
 	elseif (phase==&quot;Plant&quot; or phase==&quot;Harvest&quot;) and phase==Tutorial.GoalPhase(runtime.Data) and not runtime.RowHold then
-		runtime.RowHold={Phase=phase,Count=0}
+		runtime.RowHold=phase
 	end
 end
 
@@ -17096,24 +17088,10 @@ function Farms.WorkTutorialRow(p,id)
 	local runtime=active[p]
 	local hold=runtime and runtime.RowHold
 	if not hold or p:GetAttribute(&quot;Teleporting&quot;) then return end
-	local data=runtime.Data
-	local column=Tutorial.RowColumn(hold.Phase,hold.Count)
-	if not column or id~=Plots.FirstRowTile(column) or not Plots.ActionTile(p.Character,runtime.Folder,id) then return end
-	local step=Tutorial.RowStep(data,hold,column)
-	if not step then return end
-	local before=data.TutorialAdvancedFarmingProgress
-	local message
-	if step==&quot;Plant&quot; then
-		message=Farms.Plant(p,id,hold)
-	elseif step==&quot;Harvest&quot; then
-		message=Farms.Harvest(p,id,hold)
-	end
-	-- A retry walks over finished tiles without touching the crop or inventory.
-	if runtime.RowHold==hold and (step==&quot;Retrace&quot; or data.TutorialAdvancedFarmingProgress~=before) then
-		hold.Count+=1
-		p:SetAttribute(&quot;FarmTutorialRowCount&quot;,hold.Count)
-	end
-	return message
+	local column=Tutorial.HeldColumn(runtime.Data,hold)
+	if not column or id~=Plots.FirstRowTile(column) then return end
+	if hold==&quot;Plant&quot; then return Farms.Plant(p,id,hold) end
+	if hold==&quot;Harvest&quot; then return Farms.Harvest(p,id,hold) end
 end
 
 function Farms.CancelTutorialGoal(p)
@@ -32420,10 +32398,9 @@ Shared.ShopRequest.OnClientEvent:Connect(function(event)
 		or player:GetAttribute(&quot;LocalCancelFarmRow&quot;) then return end
 	local planting=player:GetAttribute(&quot;FarmTutorialGoalPhase&quot;)==&quot;Plant&quot;
 	local action=planting and &quot;Plant&quot; or &quot;Harvest&quot;
-	local edge=planting and &quot;left&quot; or &quot;right&quot;
 	local input=Input.PreferredInput
 	local key=input==Enum.PreferredInput.Touch and action or input==Enum.PreferredInput.Gamepad and &quot;X&quot; or action..&quot; or E&quot;
-	retryCard.Message.Text=(&quot;Go back to the %s end of the first row. Hold %s as you walk across all five tiles.&quot;):format(edge,key)
+	retryCard.Message.Text=(&quot;Continue from the highlighted tile. Keep holding %s until you finish the row.&quot;):format(key)
 	rowControls=rowControls or require(player.PlayerScripts:WaitForChild(&quot;PlayerModule&quot;)):GetControls()
 	rowControls:Disable()
 	player:SetAttribute(&quot;LocalTutorialActive&quot;,true)
@@ -32764,7 +32741,7 @@ local function nextGoal(own,root)
 				goalText.Text=(&quot;Buy %d Wheat seeds · %d/%d&quot;):format(size,progress,size)
 				if visible then shop=&quot;PickaxeShop&quot; end
 			else
-				local count=player:GetAttribute(&quot;FarmTutorialRowCount&quot;) or 0
+				local count=progress%size
 				local column=Tutorial.RowColumn(phase,count)
 				local id=Plots.FirstRowTile(column)
 				if visible and own and id then goal=own:FindFirstChild(&quot;Plot &quot;..id) end
@@ -32779,7 +32756,7 @@ local function nextGoal(own,root)
 					if not tool or tool:GetAttribute(&quot;FarmPlantable&quot;)~=&quot;Seed:Wheat&quot; then
 						goalText.Text=&quot;Equip Wheat seeds from your Bag.&quot;
 					end
-				elseif count&gt;=progress-2*size and goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
+				elseif goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
 					goalText.Text=&quot;Wait for the Wheat to ripen.&quot;
 				end
 			end
@@ -34769,10 +34746,16 @@ local function farmAction(character,tool)
  if tutorial.TutorialGoal==&quot;AdvancedFarming&quot; then
   local phase=FarmTutorial.GoalPhase(tutorial)
   if rowPhase then return selectedFarmAction end
-  local first=FarmTutorial.RowColumn(phase,0)
-  if not first or not tile or tile:GetAttribute(&quot;PlotId&quot;)~=FarmPlots.FirstRowTile(first) then return end
+  local nextColumn=FarmTutorial.AdvancedColumn(tutorial)
+  if not nextColumn or not tile then return end
+  -- Players may still be standing on the tile they just finished when they retry.
+  local id=tile:GetAttribute(&quot;PlotId&quot;)
+  local done=tutorial.TutorialAdvancedFarmingProgress%FarmTutorial.AdvancedRowSize
+  local previous=FarmTutorial.RowColumn(phase,done-1)
+  local atPrevious=previous and id==FarmPlots.FirstRowTile(previous)
+  if not atPrevious and id~=FarmPlots.FirstRowTile(nextColumn) then return end
   if phase==&quot;Plant&quot; and tool and tool:GetAttribute(&quot;FarmPlantable&quot;)==&quot;Seed:Wheat&quot; then return plantAction end
-  if phase==&quot;Harvest&quot; and FarmPlots.HarvestReady(tile,farm,workspace:GetServerTimeNow()) then return harvestAction end
+  if phase==&quot;Harvest&quot; and (atPrevious or FarmPlots.HarvestReady(tile,farm,workspace:GetServerTimeNow())) then return harvestAction end
   return
  end
  if tile and tile:GetAttribute(&quot;FarmBuyable&quot;) then return buyPlotAction end
@@ -34924,7 +34907,7 @@ local function followRow(character)
  local tile=FarmPlots.StandingTile(character,farm)
  if not tile then return end
  local id=tile:GetAttribute(&quot;PlotId&quot;)
- local column=FarmTutorial.RowColumn(rowPhase,player:GetAttribute(&quot;FarmTutorialRowCount&quot;) or 0)
+ local column=FarmTutorial.HeldColumn(farmTutorialState(),rowPhase)
  if not column or id~=FarmPlots.FirstRowTile(column) then return end
  remotes.ShopRequest:FireServer(&quot;FarmTutorialRowTile&quot;,id)
  nextFarmAction=os.clock()+.09

@@ -48,7 +48,7 @@ function Tutorial.CancelGoal(data)
 	return true
 end
 
--- Crop transactions persist. The walk across the row starts over on each press.
+-- Releasing the button clears the hold. Only completed crop actions advance the row.
 function Tutorial.RowColumn(phase,count)
 	if count<0 or count>=Tutorial.AdvancedRowSize then return nil end
 	if phase=="Plant" then return count+1 end
@@ -60,12 +60,9 @@ function Tutorial.AdvancedColumn(data)
 	return Tutorial.RowColumn(Tutorial.GoalPhase(data),(data.TutorialAdvancedFarmingProgress or 0)%Tutorial.AdvancedRowSize)
 end
 
-function Tutorial.RowStep(data,hold,column)
-	if not hold or data.TutorialGoal~="AdvancedFarming" or hold.Phase~=Tutorial.GoalPhase(data) then return end
-	if not column or column~=Tutorial.RowColumn(hold.Phase,hold.Count) then return end
-	local worked=data.TutorialAdvancedFarmingProgress%Tutorial.AdvancedRowSize
-	if hold.Count<worked then return "Retrace" end
-	if hold.Count==worked then return hold.Phase end
+function Tutorial.HeldColumn(data,phase)
+	if not phase or phase~=Tutorial.GoalPhase(data) then return nil end
+	return Tutorial.AdvancedColumn(data)
 end
 
 function Tutorial.AdvanceFarming(data)

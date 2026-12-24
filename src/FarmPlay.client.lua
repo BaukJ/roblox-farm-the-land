@@ -952,10 +952,9 @@ Shared.ShopRequest.OnClientEvent:Connect(function(event)
 		or player:GetAttribute("LocalCancelFarmRow") then return end
 	local planting=player:GetAttribute("FarmTutorialGoalPhase")=="Plant"
 	local action=planting and "Plant" or "Harvest"
-	local edge=planting and "left" or "right"
 	local input=Input.PreferredInput
 	local key=input==Enum.PreferredInput.Touch and action or input==Enum.PreferredInput.Gamepad and "X" or action.." or E"
-	retryCard.Message.Text=("Go back to the %s end of the first row. Hold %s as you walk across all five tiles."):format(edge,key)
+	retryCard.Message.Text=("Continue from the highlighted tile. Keep holding %s until you finish the row."):format(key)
 	rowControls=rowControls or require(player.PlayerScripts:WaitForChild("PlayerModule")):GetControls()
 	rowControls:Disable()
 	player:SetAttribute("LocalTutorialActive",true)
@@ -1296,7 +1295,7 @@ local function nextGoal(own,root)
 				goalText.Text=("Buy %d Wheat seeds · %d/%d"):format(size,progress,size)
 				if visible then shop="PickaxeShop" end
 			else
-				local count=player:GetAttribute("FarmTutorialRowCount") or 0
+				local count=progress%size
 				local column=Tutorial.RowColumn(phase,count)
 				local id=Plots.FirstRowTile(column)
 				if visible and own and id then goal=own:FindFirstChild("Plot "..id) end
@@ -1311,7 +1310,7 @@ local function nextGoal(own,root)
 					if not tool or tool:GetAttribute("FarmPlantable")~="Seed:Wheat" then
 						goalText.Text="Equip Wheat seeds from your Bag."
 					end
-				elseif count>=progress-2*size and goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
+				elseif goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
 					goalText.Text="Wait for the Wheat to ripen."
 				end
 			end

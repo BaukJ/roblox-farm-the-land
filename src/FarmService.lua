@@ -225,11 +225,6 @@ local function clearFirstRowTiles(runtime)
 	return count
 end
 
-local function stopRow(p,runtime)
-	runtime.RowHold=nil
-	p:SetAttribute("FarmTutorialRowCount",0)
-end
-
 setState=function(p, runtime)
 	if runtime.BatchState then
 		runtime.StateDirty=true
@@ -270,8 +265,8 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmTutorialCompletion",Tutorial.CompletionVisible(data))
 	p:SetAttribute("FarmTutorialGoal",data.TutorialGoal)
 	local phase=Tutorial.GoalPhase(data)
-	if runtime.RowHold and (data.TutorialGoal~="AdvancedFarming" or phase~=runtime.RowHold.Phase) then
-		stopRow(p,runtime)
+	if runtime.RowHold and (data.TutorialGoal~="AdvancedFarming" or phase~=runtime.RowHold) then
+		runtime.RowHold=nil
 	end
 	p:SetAttribute("FarmTutorialGoalPhase",phase)
 	p:SetAttribute("FarmTutorialAdvancedFarmingProgress",data.TutorialAdvancedFarmingProgress)
@@ -2845,11 +2840,11 @@ function Farms.TutorialHold(p,phase)
 	if not runtime or runtime.Data.TutorialGoal~="AdvancedFarming" then return end
 	if phase==false then
 		if runtime.RowHold then
-			stopRow(p,runtime)
+			runtime.RowHold=nil
 			Shared.ShopRequest:FireClient(p,"FarmTutorialRowReleased")
 		end
 	elseif (phase=="Plant" or phase=="Harvest") and phase==Tutorial.GoalPhase(runtime.Data) and not runtime.RowHold then
-		runtime.RowHold={Phase=phase,Count=0}
+		runtime.RowHold=phase
 	end
 end
 
@@ -2857,24 +2852,10 @@ function Farms.WorkTutorialRow(p,id)
 	local runtime=active[p]
 	local hold=runtime and runtime.RowHold
 	if not hold or p:GetAttribute("Teleporting") then return end
-	local data=runtime.Data
-	local column=Tutorial.RowColumn(hold.Phase,hold.Count)
-	if not column or id~=Plots.FirstRowTile(column) or not Plots.ActionTile(p.Character,runtime.Folder,id) then return end
-	local step=Tutorial.RowStep(data,hold,column)
-	if not step then return end
-	local before=data.TutorialAdvancedFarmingProgress
-	local message
-	if step=="Plant" then
-		message=Farms.Plant(p,id,hold)
-	elseif step=="Harvest" then
-		message=Farms.Harvest(p,id,hold)
-	end
-	-- A retry walks over finished tiles without touching the crop or inventory.
-	if runtime.RowHold==hold and (step=="Retrace" or data.TutorialAdvancedFarmingProgress~=before) then
-		hold.Count+=1
-		p:SetAttribute("FarmTutorialRowCount",hold.Count)
-	end
-	return message
+	local column=Tutorial.HeldColumn(runtime.Data,hold)
+	if not column or id~=Plots.FirstRowTile(column) then return end
+	if hold=="Plant" then return Farms.Plant(p,id,hold) end
+	if hold=="Harvest" then return Farms.Harvest(p,id,hold) end
 end
 
 function Farms.CancelTutorialGoal(p)
