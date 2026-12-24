@@ -930,16 +930,6 @@ local function fanfare()
 	end
 end
 
--- Keep a way out even during purchases, while walking the row, and on the retry card.
-local rowGui=Instance.new("ScreenGui")
-rowGui.Name="AdvancedFarmingControls"
-rowGui.DisplayOrder=115
-rowGui.ResetOnSpawn=false
-rowGui.Enabled=false
-rowGui.Parent=player.PlayerGui
-local exitRow=UI.Button(rowGui,"Cancel tutorial",UDim2.fromOffset(142,38),UDim2.fromOffset(148,104),cancelTutorial)
-exitRow.Name="CancelTutorial"
-exitRow.BackgroundColor3=cancelLesson.BackgroundColor3
 local rowControls
 local rowMovementLocked=false
 local function lockRowMovement(locked)
@@ -960,7 +950,6 @@ local function updateRowControls()
 		lockRowMovement(false)
 		player:SetAttribute("LocalCancelFarmRow",nil)
 	end
-	rowGui.Enabled=advanced and not rowMenuOpen()
 end
 player:GetAttributeChangedSignal("FarmTutorialGoal"):Connect(updateRowControls)
 completion.Gui:GetPropertyChangedSignal("Enabled"):Connect(updateRowControls)
@@ -979,7 +968,7 @@ Run.Heartbeat:Connect(function(dt)
 		player:SetAttribute("LocalFarmRowStarted",nil)
 		started=nil
 	end
-	local lock=rowGui.Enabled and (phase=="Plant" or phase=="Harvest") and started==phase and not player:GetAttribute("LocalFarmRowHolding")
+	local lock=player:GetAttribute("FarmTutorialGoal")=="AdvancedFarming" and not rowMenuOpen() and (phase=="Plant" or phase=="Harvest") and started==phase and not player:GetAttribute("LocalFarmRowHolding")
 	lockRowMovement(lock==true)
 end)
 
