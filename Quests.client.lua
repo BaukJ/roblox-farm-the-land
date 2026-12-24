@@ -118,9 +118,28 @@ local function celebrateExtra()
  questCue()
 end
 local toast=UI.Text(gui,"",UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name="QuestComplete";toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new("UICorner",toast).CornerRadius=UDim.new(0,8)
+local expansion=Instance.new("NumberValue")
+local journalScale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
+local fullScale=journalScale.Scale
+local function renderJournal()
+ local amount=expansion.Value
+ journalScale.Scale=.13+(fullScale-.13)*amount
+ local origin=entry.AbsolutePosition+entry.AbsoluteSize/2-shade.AbsolutePosition
+ local center=origin:Lerp(shade.AbsoluteSize/2,amount)
+ card.Position=UDim2.fromOffset(center.X,center.Y)
+ shade.BackgroundTransparency=1-.65*amount
+end
+expansion.Changed:Connect(renderJournal)
 local function setOpen(value)
  if value==opened then return end
- opened=value;shade.Visible=value;if value then attention(false) end
+ opened=value
+ shade.Visible=true
+ if value then attention(false) end
+ local tween=Tween:Create(expansion,TweenInfo.new(.2,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Value=value and 1 or 0})
+ tween.Completed:Once(function(state)
+  if state==Enum.PlaybackState.Completed and not opened then shade.Visible=false end
+ end)
+ tween:Play()
  if value then player:SetAttribute("LocalQuestActive",true);player:SetAttribute("LocalDailyActive",true)
  else player:SetAttribute("LocalDailyActive",false);player:SetAttribute("LocalQuestActive",false) end
 end
@@ -220,6 +239,8 @@ UI.Responsive(gui,function(_,currentViewport)
  local hud=UI.HUDLayout(viewport);entry.Position=hud.QuestPosition;entry.Size=hud.QuestSize
  local narrow=viewport.X<600
  sizeCard(card)
+ fullScale=journalScale.Scale
+ renderJournal()
  for _,c in cells do
   c.Row.Size=UDim2.new(1,-8,0,narrow and 108 or 92)
   c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 64 or 48);c.Text.TextSize=narrow and 18 or 20

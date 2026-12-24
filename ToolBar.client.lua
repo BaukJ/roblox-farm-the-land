@@ -146,6 +146,36 @@ local function equip(key)
  end
  if player:GetAttribute("LocalBagOpen") then toggle:Fire() end
 end
+local function updateStackCount(button,count)
+ local track=button:FindFirstChild("DurabilityBar") or button:FindFirstChild("StackBar")
+ if not track then
+  track=Instance.new("Frame")
+  track.Name="StackBar"
+  track.BackgroundColor3=UI.Colors.Panel
+  track.BorderSizePixel=0
+  track.ZIndex=5
+  track.Parent=button
+ end
+ local text=track:FindFirstChild("StackCount")
+ if not text then
+  text=UI.Text(track,"",UDim2.fromScale(1,1),nil,12)
+  text.Name="StackCount"
+  text.ZIndex=7
+  text.TextColor3=Color3.new(1,1,1)
+  text.TextStrokeColor3=Color3.new(0,0,0)
+  text.TextStrokeTransparency=0
+  text.Font=Enum.Font.GothamBold
+  track.Size=UDim2.new(1,-6,0,16)
+  track.AnchorPoint=Vector2.new(0,1)
+  track.Position=UDim2.new(0,3,1,-3)
+  button.Caption.Size=UDim2.new(1,-6,.58,-18)
+ end
+ text.Text=count
+end
+
+local function showShortcutNumbers()
+ return Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+end
 local function sizeBar()
  local editing=player:GetAttribute("LocalBagOpen")==true
  local count=0
@@ -193,6 +223,7 @@ local function redraw()
   if kind then label.Size=UDim2.new(1,-6,.58,0);label.Position=UDim2.new(0,3,.42,0) else label.Visible=player:GetAttribute("LocalBagOpen")==true end
   if kind and not Belt.Has(player,key) then button.BackgroundColor3=Color3.fromRGB(56,61,68);view.ImageTransparency=.65;label.TextColor3=Color3.fromRGB(159,164,171) end
   local hotkey=UI.Text(button,i==10 and "0" or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
+  hotkey.Visible=showShortcutNumbers()
   hotkey.Name="Hotkey";hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
   local marker=Instance.new("Frame")
   marker.Name="EquippedMarker";marker.BackgroundTransparency=1;marker.BorderSizePixel=0
@@ -208,6 +239,10 @@ local function redraw()
  end
  sizeBar()
 end
+Input:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+ for _,button in buttons do button.Hotkey.Visible=showShortcutNumbers() end
+end)
+
 local function at(position,object)
  local a,s=object.AbsolutePosition,object.AbsoluteSize
  return position.X>=a.X and position.Y>=a.Y and position.X<=a.X+s.X and position.Y<=a.Y+s.Y
@@ -310,7 +345,12 @@ Run.Heartbeat:Connect(function(dt)
   button.EquippedMarker.Visible=equipped
   local label=button:FindFirstChild("Caption");local view=button:FindFirstChildOfClass("ViewportFrame")
   if label and view then
-   local caption,_,_,fraction=info(slots[i]);label.Text=caption
+   local caption,_,_,fraction=info(slots[i])
+   local title,count=caption:match("^(.-) (×%d+)$")
+   label.Text=title or caption
+   if count then
+    updateStackCount(button,count)
+   end
    if fraction then UI.Durability(button,fraction) end
    local empty=not available
    view.ImageTransparency=empty and .65 or 0;label.TextColor3=empty and Color3.fromRGB(159,164,171) or UI.Colors.Text

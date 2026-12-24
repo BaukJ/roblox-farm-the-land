@@ -784,7 +784,7 @@ local function drawSharedBin()
     transferSelection={Key=record.Key,Source=shared and 'Shared' or 'Bag',Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
-   if farmMode then FarmView.BindItemInfo(card,record.Type or record.Kind,showItemInfo) end
+   if farmMode and not transferSelection then FarmView.BindItemInfo(card,record.Type or record.Kind,showItemInfo) end
    if shared then
     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
     local expiry=UI.Text(card,'',UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
