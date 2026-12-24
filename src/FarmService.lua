@@ -2841,7 +2841,6 @@ function Farms.TutorialHold(p,phase)
 	if phase==false then
 		if runtime.RowHold then
 			runtime.RowHold=nil
-			Shared.ShopRequest:FireClient(p,"FarmTutorialRowReleased")
 		end
 	elseif (phase=="Plant" or phase=="Harvest") and phase==Tutorial.GoalPhase(runtime.Data) and not runtime.RowHold then
 		runtime.RowHold=phase

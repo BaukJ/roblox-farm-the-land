@@ -93,6 +93,7 @@ local function endFarmAction(input)
  if input and farmHoldInput and input~=farmHoldInput then return end
  if rowPhase then
   rowPhase=nil
+  player:SetAttribute("LocalFarmRowHolding",false)
   remotes.ShopRequest:FireServer("FarmTutorialHold",false)
  end
  selectedFarmAction=nil
@@ -170,16 +171,15 @@ local function farmAction(character,tool)
  if tutorial.TutorialGoal=="AdvancedFarming" then
   local phase=FarmTutorial.GoalPhase(tutorial)
   if rowPhase then return selectedFarmAction end
-  local nextColumn=FarmTutorial.AdvancedColumn(tutorial)
-  if not nextColumn or not tile then return end
-  -- Players may still be standing on the tile they just finished when they retry.
+  if not FarmTutorial.AdvancedColumn(tutorial) or not tile then return end
   local id=tile:GetAttribute("PlotId")
-  local done=tutorial.TutorialAdvancedFarmingProgress%FarmTutorial.AdvancedRowSize
-  local previous=FarmTutorial.RowColumn(phase,done-1)
-  local atPrevious=previous and id==FarmPlots.FirstRowTile(previous)
-  if not atPrevious and id~=FarmPlots.FirstRowTile(nextColumn) then return end
+  local inRow=false
+  for column=1,FarmTutorial.AdvancedRowSize do
+   if id==FarmPlots.FirstRowTile(column) then inRow=true;break end
+  end
+  if not inRow then return end
   if phase=="Plant" and tool and tool:GetAttribute("FarmPlantable")=="Seed:Wheat" then return plantAction end
-  if phase=="Harvest" and (atPrevious or FarmPlots.HarvestReady(tile,farm,workspace:GetServerTimeNow())) then return harvestAction end
+  if phase=="Harvest" then return harvestAction end
   return
  end
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
@@ -347,6 +347,7 @@ local function beginFarmAction(action,input)
  local character=player.Character
  if player:GetAttribute("FarmTutorialGoal")=="AdvancedFarming" and (action==plantAction or action==harvestAction) then
   rowPhase=action==plantAction and "Plant" or "Harvest"
+  player:SetAttribute("LocalFarmRowHolding",true)
   remotes.ShopRequest:FireServer("FarmTutorialHold",rowPhase)
   followRow(character)
   return true
