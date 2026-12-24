@@ -974,15 +974,13 @@ Run.Heartbeat:Connect(function(dt)
 	if rowCheckElapsed<.08 then return end
 	rowCheckElapsed=0
 	local phase=player:GetAttribute("FarmTutorialGoalPhase")
-	local lock=false
-	if rowGui.Enabled and (phase=="Plant" or phase=="Harvest") and not player:GetAttribute("LocalFarmRowHolding") then
-		local tile=standingTile(farm())
-		local id=tile and tile:GetAttribute("PlotId")
-		for column=1,Tutorial.AdvancedRowSize do
-			if id==Plots.FirstRowTile(column) then lock=true;break end
-		end
+	local started=player:GetAttribute("LocalFarmRowStarted")
+	if started and (player:GetAttribute("FarmTutorialGoal")~="AdvancedFarming" or started~=phase) then
+		player:SetAttribute("LocalFarmRowStarted",nil)
+		started=nil
 	end
-	lockRowMovement(lock)
+	local lock=rowGui.Enabled and (phase=="Plant" or phase=="Harvest") and started==phase and not player:GetAttribute("LocalFarmRowHolding")
+	lockRowMovement(lock==true)
 end)
 
 local previousPending,previousPrize,previousGoal=false,nil,nil

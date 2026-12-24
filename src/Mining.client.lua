@@ -333,6 +333,8 @@ local function followRow(character)
  local id=tile:GetAttribute("PlotId")
  local column=FarmTutorial.HeldColumn(farmTutorialState(),rowPhase)
  if not column or id~=FarmPlots.FirstRowTile(column) then return end
+ -- Start the movement lock only after reaching the next required tile.
+ player:SetAttribute("LocalFarmRowStarted",rowPhase)
  remotes.ShopRequest:FireServer("FarmTutorialRowTile",id)
  nextFarmAction=os.clock()+.09
 end
