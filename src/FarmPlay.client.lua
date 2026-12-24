@@ -749,9 +749,11 @@ ownsRunOverlay.BackgroundTransparency=.06
 ownsRunOverlay.ZIndex=3
 Instance.new("UICorner",ownsRunOverlay).CornerRadius=UDim.new(0,8)
 local claimButton=card.Continue
-local cancelLesson=UI.Button(card,"Cancel tutorial",UDim2.new(.5,-28,0,42),UDim2.new(0,24,1,-52),function()
+local function cancelTutorial()
+	player:SetAttribute("LocalCancelFarmRow",true)
 	Shared.ShopRequest:FireServer("FarmTutorialCancelGoal")
-end)
+end
+local cancelLesson=UI.Button(card,"Cancel tutorial",UDim2.new(.5,-28,0,42),UDim2.new(0,24,1,-52),cancelTutorial)
 cancelLesson.Name="CancelTutorial"
 cancelLesson.BackgroundColor3=Color3.fromHex("81483F")
 cancelLesson.Visible=false
@@ -898,6 +900,68 @@ local function fanfare()
 	end
 end
 
+-- Keep a way out even during purchases, while walking the row, and on the retry card.
+local rowGui=Instance.new("ScreenGui")
+rowGui.Name="AdvancedFarmingControls"
+rowGui.DisplayOrder=115
+rowGui.ResetOnSpawn=false
+rowGui.Enabled=false
+rowGui.Parent=player.PlayerGui
+local exitRow=UI.Button(rowGui,"Cancel tutorial",UDim2.fromOffset(142,38),UDim2.fromOffset(148,104),cancelTutorial)
+exitRow.Name="CancelTutorial"
+exitRow.BackgroundColor3=cancelLesson.BackgroundColor3
+local retryCard
+local rowControls
+local function resumeRow()
+	if not retryCard.Gui.Enabled then return end
+	retryCard.Gui.Enabled=false
+	rowControls:Enable()
+	player:SetAttribute("LocalTutorialActive",completion.Gui.Enabled)
+end
+retryCard=TutorialCard.Create(player.PlayerGui,"FarmRowRetry",resumeRow,nil,"Try again")
+retryCard.Gui.DisplayOrder=126
+retryCard.Title.Text="Keep holding the action button"
+local leaveRow=UI.Button(retryCard.Card,"Cancel tutorial",UDim2.new(.5,-28,0,44),nil,cancelTutorial)
+leaveRow.Name="CancelTutorial"
+leaveRow.BackgroundColor3=cancelLesson.BackgroundColor3
+retryCard.BindLayout(function()
+	local retry=retryCard.Card.Continue
+	local viewport=retryCard.Gui.AbsoluteSize
+	local height=retryCard.Card.Size.Y.Offset
+	retryCard.Card.Position=UDim2.fromScale(.5,.5)
+	retryCard.Card:FindFirstChildOfClass("UIScale").Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-20)/height)
+	retry.Position=UDim2.fromOffset(24,height-56)
+	retry.Size=UDim2.new(.5,-28,0,44)
+	leaveRow.Size=retry.Size
+	leaveRow.Position=UDim2.new(.5,4,0,height-56)
+end)
+local function updateRowControls()
+	local advanced=player:GetAttribute("FarmTutorialGoal")=="AdvancedFarming"
+	if not advanced then
+		resumeRow()
+		player:SetAttribute("LocalCancelFarmRow",nil)
+	end
+	rowGui.Enabled=advanced and not retryCard.Gui.Enabled and not completion.Gui.Enabled
+end
+player:GetAttributeChangedSignal("FarmTutorialGoal"):Connect(updateRowControls)
+completion.Gui:GetPropertyChangedSignal("Enabled"):Connect(updateRowControls)
+retryCard.Gui:GetPropertyChangedSignal("Enabled"):Connect(updateRowControls)
+updateRowControls()
+Shared.ShopRequest.OnClientEvent:Connect(function(event)
+	if event~="FarmTutorialRowReleased" or player:GetAttribute("FarmTutorialGoal")~="AdvancedFarming"
+		or player:GetAttribute("LocalCancelFarmRow") then return end
+	local planting=player:GetAttribute("FarmTutorialGoalPhase")=="Plant"
+	local action=planting and "Plant" or "Harvest"
+	local edge=planting and "left" or "right"
+	local input=Input.PreferredInput
+	local key=input==Enum.PreferredInput.Touch and action or input==Enum.PreferredInput.Gamepad and "X" or action.." or E"
+	retryCard.Message.Text=("Go back to the %s end of the first row. Hold %s as you walk across all five tiles."):format(edge,key)
+	rowControls=rowControls or require(player.PlayerScripts:WaitForChild("PlayerModule")):GetControls()
+	rowControls:Disable()
+	player:SetAttribute("LocalTutorialActive",true)
+	retryCard.Gui.Enabled=true
+end)
+
 local previousPending,previousPrize,previousGoal=false,nil,nil
 updateCompletion=function()
 	local ready=player:GetAttribute("ProfileReady")==true
@@ -914,7 +978,7 @@ updateCompletion=function()
 	if not ready or goal or prize then requirementsLesson=nil end
 	previousPending,previousPrize,previousGoal=pending,prize,goal
 	local blocked=tutorialBlocked() or player:GetAttribute("LocalWelcomeModal")
-	local show=ready and menuOpen and not blocked
+	local show=ready and menuOpen and not blocked and not retryCard.Gui.Enabled
 	if show~=showCelebration then
 		showCelebration=show
 		animateMenu(show,blocked)
@@ -1232,11 +1296,11 @@ local function nextGoal(own,root)
 				goalText.Text=("Buy %d Wheat seeds · %d/%d"):format(size,progress,size)
 				if visible then shop="PickaxeShop" end
 			else
-				local column=Tutorial.AdvancedColumn({TutorialGoal=chosenGoal,TutorialAdvancedFarmingProgress=progress})
+				local count=player:GetAttribute("FarmTutorialRowCount") or 0
+				local column=Tutorial.RowColumn(phase,count)
 				local id=Plots.FirstRowTile(column)
 				if visible and own and id then goal=own:FindFirstChild("Plot "..id) end
 				local planting=phase=="Plant"
-				local count=progress-(planting and size or 2*size)
 				local title=planting and "Plant" or "Harvest"
 				local input=Input.PreferredInput
 				local control=input==Enum.PreferredInput.Touch and title or input==Enum.PreferredInput.Gamepad and "X" or title.." or E"
@@ -1247,7 +1311,7 @@ local function nextGoal(own,root)
 					if not tool or tool:GetAttribute("FarmPlantable")~="Seed:Wheat" then
 						goalText.Text="Equip Wheat seeds from your Bag."
 					end
-				elseif goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
+				elseif count>=progress-2*size and goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
 					goalText.Text="Wait for the Wheat to ripen."
 				end
 			end
@@ -1303,7 +1367,7 @@ local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCoins()
 	updateCompletion()
-	local owned=coinShown or completion.Gui.Enabled
+	local owned=coinShown or completion.Gui.Enabled or retryCard.Gui.Enabled
 	if owned~=modalOwned then
 		modalOwned=owned
 		player:SetAttribute("LocalTutorialActive",owned)

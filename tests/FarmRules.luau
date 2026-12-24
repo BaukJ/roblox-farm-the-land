@@ -244,6 +244,41 @@ end
 print("PASS: advanced farming requirements, cancellation, row order, resume and one-time prize")
 
 do
+	for _,phase in {"Plant","Harvest"} do
+		local data={TutorialGoal="AdvancedFarming",TutorialAdvancedFarmingProgress=phase=="Plant" and 5 or 10}
+		local first=phase=="Plant" and 1 or 5
+		local last=6-first
+		local hold={Phase=phase,Count=0}
+		local direction=phase=="Plant" and 1 or -1
+		-- Releasing after two real transactions leaves the crops intact.
+		for tile=1,2 do
+			local column=first+direction*(tile-1)
+			assert(Tutorial.RowStep(data,hold,column)==phase)
+			Tutorial.AdvanceFarming(data)
+			hold.Count+=1
+		end
+		local nextColumn=Tutorial.AdvancedColumn(data)
+		assert(not Tutorial.RowStep(data,nil,nextColumn))
+		assert(not Tutorial.RowStep(data,{Phase=phase,Count=0},nextColumn))
+		hold={Phase=phase,Count=0}
+		for tile=1,5 do
+			local column=first+direction*(tile-1)
+			assert(not Tutorial.RowStep(data,hold,column+direction))
+			if tile<=2 then
+				assert(Tutorial.RowStep(data,hold,column)=="Retrace")
+			else
+				assert(Tutorial.RowStep(data,hold,column)==phase)
+				Tutorial.AdvanceFarming(data)
+			end
+			hold.Count+=1
+			assert(not Tutorial.RowStep(data,hold,column))
+		end
+		assert(Tutorial.GoalPhase(data)~=phase and not Tutorial.RowStep(data,hold,last))
+	end
+end
+print("PASS: individual taps cannot finish a row, and retries retrace completed tiles")
+
+do
 	local data={Farmers={},FarmerPlots={}}
 	Tutorial.Adopt(data)
 	assert(not Tutorial.SelectGoal(data,"Farmers",nil,{Rebirths=0,FarmerReady=1}))

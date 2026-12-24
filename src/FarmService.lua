@@ -225,6 +225,11 @@ local function clearFirstRowTiles(runtime)
 	return count
 end
 
+local function stopRow(p,runtime)
+	runtime.RowHold=nil
+	p:SetAttribute("FarmTutorialRowCount",0)
+end
+
 setState=function(p, runtime)
 	if runtime.BatchState then
 		runtime.StateDirty=true
@@ -264,7 +269,11 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
 	p:SetAttribute("FarmTutorialCompletion",Tutorial.CompletionVisible(data))
 	p:SetAttribute("FarmTutorialGoal",data.TutorialGoal)
-	p:SetAttribute("FarmTutorialGoalPhase",Tutorial.GoalPhase(data))
+	local phase=Tutorial.GoalPhase(data)
+	if runtime.RowHold and (data.TutorialGoal~="AdvancedFarming" or phase~=runtime.RowHold.Phase) then
+		stopRow(p,runtime)
+	end
+	p:SetAttribute("FarmTutorialGoalPhase",phase)
 	p:SetAttribute("FarmTutorialAdvancedFarmingProgress",data.TutorialAdvancedFarmingProgress)
 	p:SetAttribute("FarmTutorialAdvancedFarmingDone",Tutorial.Done(data,"AdvancedFarming"))
 	p:SetAttribute("FarmTutorialFarmersDone",Tutorial.Done(data,"Farmers"))
@@ -1546,7 +1555,7 @@ local function regrow(entry,crop,now,data)
 	entry.SantaSnowfallCursor=now
 end
 
-function Farms.Plant(p,targetId)
+function Farms.Plant(p,targetId,rowHold)
 	local runtime=active[p]
 	local character=p.Character
 	if not runtime or not character or p:GetAttribute("Teleporting") then return end
@@ -1574,7 +1583,7 @@ function Farms.Plant(p,targetId)
 	if not Tutorial.CanPlant(data,kind,crop.Id,crop.Category=="Grains" and not crop.Candy) then
 		return "Follow the tutorial steps."
 	end
-	if data.TutorialGoal=="AdvancedFarming" and id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data)) then return end
+	if data.TutorialGoal=="AdvancedFarming" and (not rowHold or rowHold~=runtime.RowHold or id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data))) then return end
 	if runtime.Occupied[id] then return end
 	local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 	if not footprint then return "Not enough space" end
@@ -1746,7 +1755,7 @@ function Farms.Clear(p,targetKey)
 	return rock.Size>1 and "Boulder cleared." or "Rock cleared."
 end
 
-function Farms.Harvest(p,targetId)
+function Farms.Harvest(p,targetId,rowHold)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
 	local tile=cropActionTile(runtime,p.Character,targetId)
@@ -1762,7 +1771,7 @@ function Farms.Harvest(p,targetId)
 	local crop=Catalog.Crops[entry.Kind]
 	if not Tutorial.CanHarvest(data,crop.Id,crop.Category=="Grains" and not crop.Candy) then return "Follow the tutorial steps." end
 	local advanced=data.TutorialGoal=="AdvancedFarming"
-	if advanced and id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data)) then return end
+	if advanced and (not rowHold or rowHold~=runtime.RowHold or id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data))) then return end
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
 	local harvestCount=crop.Gem and (crop.GemYield or yield) or yield
 	local harvestSingular,harvestPlural=harvestNames(crop)
@@ -2831,6 +2840,43 @@ function Farms.SkipBasicTutorials(p)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
+function Farms.TutorialHold(p,phase)
+	local runtime=active[p]
+	if not runtime or runtime.Data.TutorialGoal~="AdvancedFarming" then return end
+	if phase==false then
+		if runtime.RowHold then
+			stopRow(p,runtime)
+			Shared.ShopRequest:FireClient(p,"FarmTutorialRowReleased")
+		end
+	elseif (phase=="Plant" or phase=="Harvest") and phase==Tutorial.GoalPhase(runtime.Data) and not runtime.RowHold then
+		runtime.RowHold={Phase=phase,Count=0}
+	end
+end
+
+function Farms.WorkTutorialRow(p,id)
+	local runtime=active[p]
+	local hold=runtime and runtime.RowHold
+	if not hold or p:GetAttribute("Teleporting") then return end
+	local data=runtime.Data
+	local column=Tutorial.RowColumn(hold.Phase,hold.Count)
+	if not column or id~=Plots.FirstRowTile(column) or not Plots.ActionTile(p.Character,runtime.Folder,id) then return end
+	local step=Tutorial.RowStep(data,hold,column)
+	if not step then return end
+	local before=data.TutorialAdvancedFarmingProgress
+	local message
+	if step=="Plant" then
+		message=Farms.Plant(p,id,hold)
+	elseif step=="Harvest" then
+		message=Farms.Harvest(p,id,hold)
+	end
+	-- A retry walks over finished tiles without touching the crop or inventory.
+	if runtime.RowHold==hold and (step=="Retrace" or data.TutorialAdvancedFarmingProgress~=before) then
+		hold.Count+=1
+		p:SetAttribute("FarmTutorialRowCount",hold.Count)
+	end
+	return message
+end
+
 function Farms.CancelTutorialGoal(p)
 	local runtime=active[p]
 	if not runtime or not p:GetAttribute("ProfileReady") or not Tutorial.CancelGoal(runtime.Data) then return end
@@ -2839,7 +2885,7 @@ function Farms.CancelTutorialGoal(p)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
-local tutorialActions={FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,FarmTutorialCancelGoal=true,
+local tutorialActions={FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,FarmTutorialRowTile=true,
 	FarmTutorialSkipBasics=true,FarmTutorialBuyShopOpened=true,FarmWelcomeSeen=true}
 local farmingActions={FarmSeed=true,FarmPlant=true,FarmHarvest=true,FarmSell=true,FarmPlot=true,FarmEquip=true}
 function Farms.TutorialAllows(p,action,id)

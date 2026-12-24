@@ -4919,13 +4919,24 @@ function Tutorial.CancelGoal(data)
 	return true
 end
 
+-- Crop transactions persist. The walk across the row starts over on each press.
+function Tutorial.RowColumn(phase,count)
+	if count&lt;0 or count&gt;=Tutorial.AdvancedRowSize then return nil end
+	if phase==&quot;Plant&quot; then return count+1 end
+	if phase==&quot;Harvest&quot; then return Tutorial.AdvancedRowSize-count end
+end
+
 function Tutorial.AdvancedColumn(data)
 	if data.TutorialGoal~=&quot;AdvancedFarming&quot; then return nil end
-	local progress=data.TutorialAdvancedFarmingProgress or 0
-	local size=Tutorial.AdvancedRowSize
-	if progress&lt;size then return nil end
-	if progress&lt;2*size then return progress-size+1 end
-	return 3*size-progress
+	return Tutorial.RowColumn(Tutorial.GoalPhase(data),(data.TutorialAdvancedFarmingProgress or 0)%Tutorial.AdvancedRowSize)
+end
+
+function Tutorial.RowStep(data,hold,column)
+	if not hold or data.TutorialGoal~=&quot;AdvancedFarming&quot; or hold.Phase~=Tutorial.GoalPhase(data) then return end
+	if not column or column~=Tutorial.RowColumn(hold.Phase,hold.Count) then return end
+	local worked=data.TutorialAdvancedFarmingProgress%Tutorial.AdvancedRowSize
+	if hold.Count&lt;worked then return &quot;Retrace&quot; end
+	if hold.Count==worked then return hold.Phase end
 end
 
 function Tutorial.AdvanceFarming(data)
@@ -14453,6 +14464,11 @@ local function clearFirstRowTiles(runtime)
 	return count
 end
 
+local function stopRow(p,runtime)
+	runtime.RowHold=nil
+	p:SetAttribute(&quot;FarmTutorialRowCount&quot;,0)
+end
+
 setState=function(p, runtime)
 	if runtime.BatchState then
 		runtime.StateDirty=true
@@ -14492,7 +14508,11 @@ setState=function(p, runtime)
 	p:SetAttribute(&quot;FarmWelcomeSeen&quot;,data.WelcomeSeen==true)
 	p:SetAttribute(&quot;FarmTutorialCompletion&quot;,Tutorial.CompletionVisible(data))
 	p:SetAttribute(&quot;FarmTutorialGoal&quot;,data.TutorialGoal)
-	p:SetAttribute(&quot;FarmTutorialGoalPhase&quot;,Tutorial.GoalPhase(data))
+	local phase=Tutorial.GoalPhase(data)
+	if runtime.RowHold and (data.TutorialGoal~=&quot;AdvancedFarming&quot; or phase~=runtime.RowHold.Phase) then
+		stopRow(p,runtime)
+	end
+	p:SetAttribute(&quot;FarmTutorialGoalPhase&quot;,phase)
 	p:SetAttribute(&quot;FarmTutorialAdvancedFarmingProgress&quot;,data.TutorialAdvancedFarmingProgress)
 	p:SetAttribute(&quot;FarmTutorialAdvancedFarmingDone&quot;,Tutorial.Done(data,&quot;AdvancedFarming&quot;))
 	p:SetAttribute(&quot;FarmTutorialFarmersDone&quot;,Tutorial.Done(data,&quot;Farmers&quot;))
@@ -15774,7 +15794,7 @@ local function regrow(entry,crop,now,data)
 	entry.SantaSnowfallCursor=now
 end
 
-function Farms.Plant(p,targetId)
+function Farms.Plant(p,targetId,rowHold)
 	local runtime=active[p]
 	local character=p.Character
 	if not runtime or not character or p:GetAttribute(&quot;Teleporting&quot;) then return end
@@ -15802,7 +15822,7 @@ function Farms.Plant(p,targetId)
 	if not Tutorial.CanPlant(data,kind,crop.Id,crop.Category==&quot;Grains&quot; and not crop.Candy) then
 		return &quot;Follow the tutorial steps.&quot;
 	end
-	if data.TutorialGoal==&quot;AdvancedFarming&quot; and id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data)) then return end
+	if data.TutorialGoal==&quot;AdvancedFarming&quot; and (not rowHold or rowHold~=runtime.RowHold or id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data))) then return end
 	if runtime.Occupied[id] then return end
 	local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 	if not footprint then return &quot;Not enough space&quot; end
@@ -15974,7 +15994,7 @@ function Farms.Clear(p,targetKey)
 	return rock.Size&gt;1 and &quot;Boulder cleared.&quot; or &quot;Rock cleared.&quot;
 end
 
-function Farms.Harvest(p,targetId)
+function Farms.Harvest(p,targetId,rowHold)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
 	local tile=cropActionTile(runtime,p.Character,targetId)
@@ -15990,7 +16010,7 @@ function Farms.Harvest(p,targetId)
 	local crop=Catalog.Crops[entry.Kind]
 	if not Tutorial.CanHarvest(data,crop.Id,crop.Category==&quot;Grains&quot; and not crop.Candy) then return &quot;Follow the tutorial steps.&quot; end
 	local advanced=data.TutorialGoal==&quot;AdvancedFarming&quot;
-	if advanced and id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data)) then return end
+	if advanced and (not rowHold or rowHold~=runtime.RowHold or id~=Plots.FirstRowTile(Tutorial.AdvancedColumn(data))) then return end
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
 	local harvestCount=crop.Gem and (crop.GemYield or yield) or yield
 	local harvestSingular,harvestPlural=harvestNames(crop)
@@ -17059,6 +17079,43 @@ function Farms.SkipBasicTutorials(p)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
+function Farms.TutorialHold(p,phase)
+	local runtime=active[p]
+	if not runtime or runtime.Data.TutorialGoal~=&quot;AdvancedFarming&quot; then return end
+	if phase==false then
+		if runtime.RowHold then
+			stopRow(p,runtime)
+			Shared.ShopRequest:FireClient(p,&quot;FarmTutorialRowReleased&quot;)
+		end
+	elseif (phase==&quot;Plant&quot; or phase==&quot;Harvest&quot;) and phase==Tutorial.GoalPhase(runtime.Data) and not runtime.RowHold then
+		runtime.RowHold={Phase=phase,Count=0}
+	end
+end
+
+function Farms.WorkTutorialRow(p,id)
+	local runtime=active[p]
+	local hold=runtime and runtime.RowHold
+	if not hold or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	local data=runtime.Data
+	local column=Tutorial.RowColumn(hold.Phase,hold.Count)
+	if not column or id~=Plots.FirstRowTile(column) or not Plots.ActionTile(p.Character,runtime.Folder,id) then return end
+	local step=Tutorial.RowStep(data,hold,column)
+	if not step then return end
+	local before=data.TutorialAdvancedFarmingProgress
+	local message
+	if step==&quot;Plant&quot; then
+		message=Farms.Plant(p,id,hold)
+	elseif step==&quot;Harvest&quot; then
+		message=Farms.Harvest(p,id,hold)
+	end
+	-- A retry walks over finished tiles without touching the crop or inventory.
+	if runtime.RowHold==hold and (step==&quot;Retrace&quot; or data.TutorialAdvancedFarmingProgress~=before) then
+		hold.Count+=1
+		p:SetAttribute(&quot;FarmTutorialRowCount&quot;,hold.Count)
+	end
+	return message
+end
+
 function Farms.CancelTutorialGoal(p)
 	local runtime=active[p]
 	if not runtime or not p:GetAttribute(&quot;ProfileReady&quot;) or not Tutorial.CancelGoal(runtime.Data) then return end
@@ -17067,7 +17124,7 @@ function Farms.CancelTutorialGoal(p)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
-local tutorialActions={FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,FarmTutorialCancelGoal=true,
+local tutorialActions={FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,FarmTutorialRowTile=true,
 	FarmTutorialSkipBasics=true,FarmTutorialBuyShopOpened=true,FarmWelcomeSeen=true}
 local farmingActions={FarmSeed=true,FarmPlant=true,FarmHarvest=true,FarmSell=true,FarmPlot=true,FarmEquip=true}
 function Farms.TutorialAllows(p,action,id)
@@ -24321,7 +24378,15 @@ local function allowed(player,delay,bucket)
 end
 local allowFarmWork=RequestBudget.New(6,1/.08)
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
- local farmWork=category==&quot;FarmPlant&quot; or category==&quot;FarmHarvest&quot; or category==&quot;FarmWater&quot;
+ -- Releases and cancellation must get through even just after a purchase or a burst of farm work.
+ if category==&quot;FarmTutorialCancelGoal&quot; then
+  Farm.CancelTutorialGoal(player)
+  return
+ elseif category==&quot;FarmTutorialHold&quot; then
+  if id==false or allowed(player,.05,&quot;TutorialHold&quot;) then Farm.TutorialHold(player,id) end
+  return
+ end
+ local farmWork=category==&quot;FarmPlant&quot; or category==&quot;FarmHarvest&quot; or category==&quot;FarmWater&quot; or category==&quot;FarmTutorialRowTile&quot;
 	local bucket=category==&quot;FarmTutorialBuyShopOpened&quot; and &quot;TutorialAnalytics&quot;
 		or (category==&quot;SmallCoinChest&quot; or category==&quot;LargeCoinChest&quot; or category==&quot;FarmCandyGemPurchase&quot; or category==&quot;FarmSecondGateUnlock&quot;) and &quot;GemPurchases&quot; or &quot;Actions&quot;
  local admitted
@@ -24348,7 +24413,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
 	elseif category==&quot;FarmSecondGateUnlock&quot; then message=Farm.UnlockSecondGate(player)
  elseif category==&quot;FarmTutorialCollectCoins&quot; then message=Farm.CollectTutorialCoins(player)
  elseif category==&quot;FarmTutorialSelectGoal&quot; then message=Farm.SelectTutorialGoal(player,id)
- elseif category==&quot;FarmTutorialCancelGoal&quot; then Farm.CancelTutorialGoal(player)
+ elseif category==&quot;FarmTutorialRowTile&quot; then message=Farm.WorkTutorialRow(player,id)
  elseif category==&quot;FarmTutorialSkipBasics&quot; then Farm.SkipBasicTutorials(player)
 	elseif category==&quot;FarmTutorialBuyShopOpened&quot; then Farm.BuyShopOpened(player)
  elseif category==&quot;FarmWelcomeSeen&quot; then Farm.WelcomeSeen(player)
@@ -32152,9 +32217,11 @@ ownsRunOverlay.BackgroundTransparency=.06
 ownsRunOverlay.ZIndex=3
 Instance.new(&quot;UICorner&quot;,ownsRunOverlay).CornerRadius=UDim.new(0,8)
 local claimButton=card.Continue
-local cancelLesson=UI.Button(card,&quot;Cancel tutorial&quot;,UDim2.new(.5,-28,0,42),UDim2.new(0,24,1,-52),function()
+local function cancelTutorial()
+	player:SetAttribute(&quot;LocalCancelFarmRow&quot;,true)
 	Shared.ShopRequest:FireServer(&quot;FarmTutorialCancelGoal&quot;)
-end)
+end
+local cancelLesson=UI.Button(card,&quot;Cancel tutorial&quot;,UDim2.new(.5,-28,0,42),UDim2.new(0,24,1,-52),cancelTutorial)
 cancelLesson.Name=&quot;CancelTutorial&quot;
 cancelLesson.BackgroundColor3=Color3.fromHex(&quot;81483F&quot;)
 cancelLesson.Visible=false
@@ -32301,6 +32368,68 @@ local function fanfare()
 	end
 end
 
+-- Keep a way out even during purchases, while walking the row, and on the retry card.
+local rowGui=Instance.new(&quot;ScreenGui&quot;)
+rowGui.Name=&quot;AdvancedFarmingControls&quot;
+rowGui.DisplayOrder=115
+rowGui.ResetOnSpawn=false
+rowGui.Enabled=false
+rowGui.Parent=player.PlayerGui
+local exitRow=UI.Button(rowGui,&quot;Cancel tutorial&quot;,UDim2.fromOffset(142,38),UDim2.fromOffset(148,104),cancelTutorial)
+exitRow.Name=&quot;CancelTutorial&quot;
+exitRow.BackgroundColor3=cancelLesson.BackgroundColor3
+local retryCard
+local rowControls
+local function resumeRow()
+	if not retryCard.Gui.Enabled then return end
+	retryCard.Gui.Enabled=false
+	rowControls:Enable()
+	player:SetAttribute(&quot;LocalTutorialActive&quot;,completion.Gui.Enabled)
+end
+retryCard=TutorialCard.Create(player.PlayerGui,&quot;FarmRowRetry&quot;,resumeRow,nil,&quot;Try again&quot;)
+retryCard.Gui.DisplayOrder=126
+retryCard.Title.Text=&quot;Keep holding the action button&quot;
+local leaveRow=UI.Button(retryCard.Card,&quot;Cancel tutorial&quot;,UDim2.new(.5,-28,0,44),nil,cancelTutorial)
+leaveRow.Name=&quot;CancelTutorial&quot;
+leaveRow.BackgroundColor3=cancelLesson.BackgroundColor3
+retryCard.BindLayout(function()
+	local retry=retryCard.Card.Continue
+	local viewport=retryCard.Gui.AbsoluteSize
+	local height=retryCard.Card.Size.Y.Offset
+	retryCard.Card.Position=UDim2.fromScale(.5,.5)
+	retryCard.Card:FindFirstChildOfClass(&quot;UIScale&quot;).Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-20)/height)
+	retry.Position=UDim2.fromOffset(24,height-56)
+	retry.Size=UDim2.new(.5,-28,0,44)
+	leaveRow.Size=retry.Size
+	leaveRow.Position=UDim2.new(.5,4,0,height-56)
+end)
+local function updateRowControls()
+	local advanced=player:GetAttribute(&quot;FarmTutorialGoal&quot;)==&quot;AdvancedFarming&quot;
+	if not advanced then
+		resumeRow()
+		player:SetAttribute(&quot;LocalCancelFarmRow&quot;,nil)
+	end
+	rowGui.Enabled=advanced and not retryCard.Gui.Enabled and not completion.Gui.Enabled
+end
+player:GetAttributeChangedSignal(&quot;FarmTutorialGoal&quot;):Connect(updateRowControls)
+completion.Gui:GetPropertyChangedSignal(&quot;Enabled&quot;):Connect(updateRowControls)
+retryCard.Gui:GetPropertyChangedSignal(&quot;Enabled&quot;):Connect(updateRowControls)
+updateRowControls()
+Shared.ShopRequest.OnClientEvent:Connect(function(event)
+	if event~=&quot;FarmTutorialRowReleased&quot; or player:GetAttribute(&quot;FarmTutorialGoal&quot;)~=&quot;AdvancedFarming&quot;
+		or player:GetAttribute(&quot;LocalCancelFarmRow&quot;) then return end
+	local planting=player:GetAttribute(&quot;FarmTutorialGoalPhase&quot;)==&quot;Plant&quot;
+	local action=planting and &quot;Plant&quot; or &quot;Harvest&quot;
+	local edge=planting and &quot;left&quot; or &quot;right&quot;
+	local input=Input.PreferredInput
+	local key=input==Enum.PreferredInput.Touch and action or input==Enum.PreferredInput.Gamepad and &quot;X&quot; or action..&quot; or E&quot;
+	retryCard.Message.Text=(&quot;Go back to the %s end of the first row. Hold %s as you walk across all five tiles.&quot;):format(edge,key)
+	rowControls=rowControls or require(player.PlayerScripts:WaitForChild(&quot;PlayerModule&quot;)):GetControls()
+	rowControls:Disable()
+	player:SetAttribute(&quot;LocalTutorialActive&quot;,true)
+	retryCard.Gui.Enabled=true
+end)
+
 local previousPending,previousPrize,previousGoal=false,nil,nil
 updateCompletion=function()
 	local ready=player:GetAttribute(&quot;ProfileReady&quot;)==true
@@ -32317,7 +32446,7 @@ updateCompletion=function()
 	if not ready or goal or prize then requirementsLesson=nil end
 	previousPending,previousPrize,previousGoal=pending,prize,goal
 	local blocked=tutorialBlocked() or player:GetAttribute(&quot;LocalWelcomeModal&quot;)
-	local show=ready and menuOpen and not blocked
+	local show=ready and menuOpen and not blocked and not retryCard.Gui.Enabled
 	if show~=showCelebration then
 		showCelebration=show
 		animateMenu(show,blocked)
@@ -32635,11 +32764,11 @@ local function nextGoal(own,root)
 				goalText.Text=(&quot;Buy %d Wheat seeds · %d/%d&quot;):format(size,progress,size)
 				if visible then shop=&quot;PickaxeShop&quot; end
 			else
-				local column=Tutorial.AdvancedColumn({TutorialGoal=chosenGoal,TutorialAdvancedFarmingProgress=progress})
+				local count=player:GetAttribute(&quot;FarmTutorialRowCount&quot;) or 0
+				local column=Tutorial.RowColumn(phase,count)
 				local id=Plots.FirstRowTile(column)
 				if visible and own and id then goal=own:FindFirstChild(&quot;Plot &quot;..id) end
 				local planting=phase==&quot;Plant&quot;
-				local count=progress-(planting and size or 2*size)
 				local title=planting and &quot;Plant&quot; or &quot;Harvest&quot;
 				local input=Input.PreferredInput
 				local control=input==Enum.PreferredInput.Touch and title or input==Enum.PreferredInput.Gamepad and &quot;X&quot; or title..&quot; or E&quot;
@@ -32650,7 +32779,7 @@ local function nextGoal(own,root)
 					if not tool or tool:GetAttribute(&quot;FarmPlantable&quot;)~=&quot;Seed:Wheat&quot; then
 						goalText.Text=&quot;Equip Wheat seeds from your Bag.&quot;
 					end
-				elseif goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
+				elseif count&gt;=progress-2*size and goal and not Plots.HarvestReady(goal,own,workspace:GetServerTimeNow()) then
 					goalText.Text=&quot;Wait for the Wheat to ripen.&quot;
 				end
 			end
@@ -32706,7 +32835,7 @@ local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCoins()
 	updateCompletion()
-	local owned=coinShown or completion.Gui.Enabled
+	local owned=coinShown or completion.Gui.Enabled or retryCard.Gui.Enabled
 	if owned~=modalOwned then
 		modalOwned=owned
 		player:SetAttribute(&quot;LocalTutorialActive&quot;,owned)
@@ -34547,7 +34676,7 @@ local function canClearCrop(tile,farm,action)
  return category==&quot;Grains&quot; or category==&quot;Bushes&quot;
 end
 local selectedFarmAction,nextFarmAction=nil,0
-local farmHoldInput
+local farmHoldInput,rowPhase
 local queuedFarmTargets,farmTargetQueue={},{}
 local farmButton,itemButton
 local function clearFarmTargets()
@@ -34561,6 +34690,10 @@ local function repeatableFarmWork(action)
 end
 local function endFarmAction(input)
  if input and farmHoldInput and input~=farmHoldInput then return end
+ if rowPhase then
+  rowPhase=nil
+  remotes.ShopRequest:FireServer(&quot;FarmTutorialHold&quot;,false)
+ end
  selectedFarmAction=nil
  farmHoldInput=nil
  nextFarmAction=0
@@ -34632,8 +34765,17 @@ local function farmAction(character,tool)
  local farms=map and map:FindFirstChild(&quot;Farms&quot;)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
- if tile and tile:GetAttribute(&quot;FarmBuyable&quot;) then return buyPlotAction end
  local tutorial=farmTutorialState()
+ if tutorial.TutorialGoal==&quot;AdvancedFarming&quot; then
+  local phase=FarmTutorial.GoalPhase(tutorial)
+  if rowPhase then return selectedFarmAction end
+  local first=FarmTutorial.RowColumn(phase,0)
+  if not first or not tile or tile:GetAttribute(&quot;PlotId&quot;)~=FarmPlots.FirstRowTile(first) then return end
+  if phase==&quot;Plant&quot; and tool and tool:GetAttribute(&quot;FarmPlantable&quot;)==&quot;Seed:Wheat&quot; then return plantAction end
+  if phase==&quot;Harvest&quot; and FarmPlots.HarvestReady(tile,farm,workspace:GetServerTimeNow()) then return harvestAction end
+  return
+ end
+ if tile and tile:GetAttribute(&quot;FarmBuyable&quot;) then return buyPlotAction end
  local now=workspace:GetServerTimeNow()
  if FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) then return harvestAction end
  -- Beside a rock whose squares are all bought: clear it for Gems.
@@ -34774,13 +34916,34 @@ local function sendHeldFarmTarget(queued)
  nextFarmAction=now+(repeatableFarmWork(selectedFarmAction) and .09 or .21)
  remotes.ShopRequest:FireServer(selectedFarmAction.Request,queued.Id)
 end
+local function followRow(character)
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local farms=map and map:FindFirstChild(&quot;Farms&quot;)
+ local slot=player:GetAttribute(&quot;FarmSlot&quot;)
+ local farm=slot and farms and farms:FindFirstChild(slot)
+ local tile=FarmPlots.StandingTile(character,farm)
+ if not tile then return end
+ local id=tile:GetAttribute(&quot;PlotId&quot;)
+ local column=FarmTutorial.RowColumn(rowPhase,player:GetAttribute(&quot;FarmTutorialRowCount&quot;) or 0)
+ if not column or id~=FarmPlots.FirstRowTile(column) then return end
+ remotes.ShopRequest:FireServer(&quot;FarmTutorialRowTile&quot;,id)
+ nextFarmAction=os.clock()+.09
+end
+
 local function beginFarmAction(action,input)
+ if rowPhase or player:GetAttribute(&quot;LocalCancelFarmRow&quot;) then return true end
  if not isFarmAction(action) then return false end
  selectedFarmAction=action
  farmHoldInput=input
  nextFarmAction=0
  clearFarmTargets()
  local character=player.Character
+ if player:GetAttribute(&quot;FarmTutorialGoal&quot;)==&quot;AdvancedFarming&quot; and (action==plantAction or action==harvestAction) then
+  rowPhase=action==plantAction and &quot;Plant&quot; or &quot;Harvest&quot;
+  remotes.ShopRequest:FireServer(&quot;FarmTutorialHold&quot;,rowPhase)
+  followRow(character)
+  return true
+ end
  local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
  local targetId,part,crop=currentFarmTargetId(action,character,tool)
  if targetId~=nil then
@@ -34952,7 +35115,7 @@ if Config.FarmMode then
    local touchId,heldTouchId
    pcall(function() touchId=input.TouchId;heldTouchId=farmHoldInput.TouchId end)
    if touchId~=nil and heldTouchId~=nil and touchId==heldTouchId then matchingInput=true end
-   if not matchingInput then
+   if not matchingInput and not rowPhase then
      local originButton=selectedFarmAction==waterAction or selectedFarmAction==macheteAction or selectedFarmAction==axeAction
      originButton=originButton and itemButton or farmButton
      originButton=originButton and originButton.Visible and originButton
@@ -35052,7 +35215,7 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or (Config.FarmMode and &quot;&quot; or &quot;Mine&quot;)
  local farmActionAvailable=FarmPlots and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction)
- local selectedActionAvailable=selectedFarmAction and farmActionTarget(selectedFarmAction,character,tool)==true
+ local selectedActionAvailable=rowPhase~=nil or selectedFarmAction and farmActionTarget(selectedFarmAction,character,tool)==true
  local selectedItem=selectedFarmAction==waterAction or selectedFarmAction==macheteAction or selectedFarmAction==axeAction
  local itemAction=Config.FarmMode and availableAction(true)
  if itemButton then
@@ -35073,7 +35236,13 @@ RunService.RenderStepped:Connect(function()
   farmButton.BackgroundColor3=selectedFarmAction and not selectedItem and (selectedActionAvailable and UI.Colors.Accent or Color3.fromRGB(67,73,80)) or actionReady and UI.Colors.Row or Color3.fromRGB(67,73,80)
   farmButton.TextColor3=actionReady and UI.Colors.Text or Color3.fromRGB(165,170,175)
   farmButton.Active=desktop and actionReady==true
-  if selectedFarmAction then
+  if rowPhase then
+   if not toolAction or player:GetAttribute(&quot;FarmTutorialGoal&quot;)~=&quot;AdvancedFarming&quot; or player:GetAttribute(&quot;FarmTutorialGoalPhase&quot;)~=rowPhase then
+    endFarmAction()
+   elseif os.clock()&gt;=nextFarmAction then
+    followRow(character)
+   end
+  elseif selectedFarmAction then
    local now=os.clock()
    for plotId in queuedFarmTargets do
     if not farmActionTarget(selectedFarmAction,character,tool,plotId) then queuedFarmTargets[plotId]=nil
@@ -35214,17 +35383,20 @@ RunService.PreRender:Connect(function()
 		-- The swing itself communicates mining; no progress popup.
 	end
 end)
-local function action(_, state)
+local function action(_, state,input)
 	if state == Enum.UserInputState.Begin then
   if Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
 		local available=availableAction()
-		if beginFarmAction(available) then return Enum.ContextActionResult.Sink end
+		if beginFarmAction(available,input) then return Enum.ContextActionResult.Sink end
 		if available then useEquippedAction();return Enum.ContextActionResult.Sink end
 		if Input:GetFocusedTextBox() or not target then return Enum.ContextActionResult.Pass end
 		if not held then held = true; remotes.MiningRequest:FireServer(&quot;Start&quot;,target) end
 		return Enum.ContextActionResult.Sink
 	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
-		if selectedFarmAction then endFarmAction();return Enum.ContextActionResult.Sink end
+		if selectedFarmAction then
+			if not rowPhase or not farmHoldInput or input==farmHoldInput or state==Enum.UserInputState.Cancel then endFarmAction() end
+			return Enum.ContextActionResult.Sink
+		end
 		if held then stop(); return Enum.ContextActionResult.Sink end
 	end
 	return Enum.ContextActionResult.Pass
@@ -35247,6 +35419,9 @@ end
 ContextActionService:SetTitle(&quot;MineOre&quot;,Config.FarmMode and &quot;&quot; or &quot;Mine&quot;)
 if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,&quot;MineOre&quot;,135,98,false)
 else ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65)) end
+player:GetAttributeChangedSignal(&quot;LocalCancelFarmRow&quot;):Connect(function()
+ if rowPhase then endFarmAction() end
+end)
 Input.WindowFocusReleased:Connect(function() focused=false;stop();endFarmAction() end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() stop();endFarmAction() end)

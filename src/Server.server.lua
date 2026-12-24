@@ -249,7 +249,15 @@ local function allowed(player,delay,bucket)
 end
 local allowFarmWork=RequestBudget.New(6,1/.08)
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
- local farmWork=category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater"
+ -- Releases and cancellation must get through even just after a purchase or a burst of farm work.
+ if category=="FarmTutorialCancelGoal" then
+  Farm.CancelTutorialGoal(player)
+  return
+ elseif category=="FarmTutorialHold" then
+  if id==false or allowed(player,.05,"TutorialHold") then Farm.TutorialHold(player,id) end
+  return
+ end
+ local farmWork=category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater" or category=="FarmTutorialRowTile"
 	local bucket=category=="FarmTutorialBuyShopOpened" and "TutorialAnalytics"
 		or (category=="SmallCoinChest" or category=="LargeCoinChest" or category=="FarmCandyGemPurchase" or category=="FarmSecondGateUnlock") and "GemPurchases" or "Actions"
  local admitted
@@ -276,7 +284,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
 	elseif category=="FarmSecondGateUnlock" then message=Farm.UnlockSecondGate(player)
  elseif category=="FarmTutorialCollectCoins" then message=Farm.CollectTutorialCoins(player)
  elseif category=="FarmTutorialSelectGoal" then message=Farm.SelectTutorialGoal(player,id)
- elseif category=="FarmTutorialCancelGoal" then Farm.CancelTutorialGoal(player)
+ elseif category=="FarmTutorialRowTile" then message=Farm.WorkTutorialRow(player,id)
  elseif category=="FarmTutorialSkipBasics" then Farm.SkipBasicTutorials(player)
 	elseif category=="FarmTutorialBuyShopOpened" then Farm.BuyShopOpened(player)
  elseif category=="FarmWelcomeSeen" then Farm.WelcomeSeen(player)
