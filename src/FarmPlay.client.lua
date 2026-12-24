@@ -713,6 +713,29 @@ local function lessonHeading(name,title,order)
 	heading.Name=name;heading.LayoutOrder=order;heading.TextXAlignment=Enum.TextXAlignment.Left
 	heading.TextColor3=Color3.fromHex("F7D58B")
 end
+local function lessonPrizeCard(parent,lesson,width,height,position)
+	local prize=Instance.new("Frame")
+	prize.Name="LessonReward"
+	prize.Size=UDim2.fromOffset(width,height)
+	prize.Position=position
+	prize.BackgroundColor3=Color3.fromHex("69532E")
+	prize.BorderSizePixel=0
+	prize.Active=false
+	prize.Parent=parent
+	Instance.new("UICorner",prize).CornerRadius=UDim.new(0,8)
+	local rim=Instance.new("UIStroke",prize)
+	rim.Color=Color3.fromHex("D6AA60");rim.Transparency=.35
+	local kind=Tutorial.ItemPrizes[lesson.Id] or "Coin"
+	local icon=UI.Preview(prize,kind,Color3.fromHex("E8BA68"))
+	icon.Size=UDim2.fromOffset(36,36)
+	icon.Position=UDim2.new(0,4,.5,-18)
+	icon.Active=false
+	local label=UI.Text(prize,lesson.Prize,UDim2.new(1,-46,1,-4),UDim2.fromOffset(44,2),12)
+	label.Font=Enum.Font.GothamBold
+	label.TextColor3=Color3.fromHex("FFE2A0")
+	label.TextWrapped=true
+	return prize
+end
 lessonHeading("BasicHeading","Basic Tutorials",1)
 local optionalShown=false
 for index,lesson in Tutorial.Lessons do
@@ -720,7 +743,7 @@ for index,lesson in Tutorial.Lessons do
 		optionalShown=true
 		lessonHeading("ExtraHeading","Extra Tutorials",index*2-1)
 	end
-	local row=UI.Button(list,"",UDim2.new(1,-10,0,58),nil,function()
+	local row=UI.Button(list,"",UDim2.new(1,-10,0,74),nil,function()
 		if lesson.Id=="Energy" and bagFull() then
 			note.Text="Free one Bag space before starting."
 			return
@@ -733,12 +756,14 @@ for index,lesson in Tutorial.Lessons do
 		chooseGoal(lesson.Id)
 	end)
 	row.Name=lesson.Id;row.LayoutOrder=index*2
-	local heading=UI.Text(row,lesson.Title,UDim2.new(1,-24,0,20),UDim2.fromOffset(12,4),16)
+	local heading=UI.Text(row,lesson.Title,UDim2.new(1,-166,0,20),UDim2.fromOffset(12,4),16)
 	heading.Font=Enum.Font.GothamBold;heading.TextXAlignment=Enum.TextXAlignment.Left
-	local detail=UI.Text(row,lesson.Description,UDim2.new(1,-24,0,16),UDim2.fromOffset(12,24),13)
+	local detail=UI.Text(row,lesson.Description,UDim2.new(1,-166,0,30),UDim2.fromOffset(12,24),13)
+	detail.TextWrapped=true
 	detail.TextXAlignment=Enum.TextXAlignment.Left
-	local status=UI.Text(row,"",UDim2.new(1,-24,0,15),UDim2.fromOffset(12,40),12)
+	local status=UI.Text(row,"",UDim2.new(1,-166,0,15),UDim2.fromOffset(12,56),12)
 	status.TextXAlignment=Enum.TextXAlignment.Left
+	lessonPrizeCard(row,lesson,138,46,UDim2.new(1,-144,.5,-23))
 	lessonRows[lesson.Id]={Row=row,Status=status,Lesson=lesson}
 end
 local ownsRunOverlay=UI.Text(lessonRows.Upgrades.Row,"You already have the running upgrade",UDim2.fromScale(1,1),nil,15)
@@ -780,10 +805,15 @@ local function showRequirements(lesson,values)
 	for index=#lesson.Requirements+1,#checkRows do checkRows[index].Visible=false end
 	for index=1,#lesson.Requirements do checkRows[index].Visible=true end
 end
-local summary=UI.Text(card,"",UDim2.new(1,-48,0,56),UDim2.fromOffset(24,51),18)
+local summary=UI.Text(card,"",UDim2.new(1,-206,0,76),UDim2.fromOffset(24,51),18)
+summary.TextXAlignment=Enum.TextXAlignment.Left
 summary.Name="CurrentLessonDescription";summary.Visible=false
-local summaryPrize=UI.Text(card,"",UDim2.new(1,-48,0,28),UDim2.fromOffset(24,108),17)
-summaryPrize.Name="CurrentLessonPrize";summaryPrize.TextColor3=Color3.fromHex("F7D58B");summaryPrize.Visible=false
+local summaryPrizes={}
+for _,lesson in Tutorial.Lessons do
+	local prize=lessonPrizeCard(card,lesson,150,56,UDim2.new(1,-174,0,57))
+	prize.Visible=false
+	summaryPrizes[lesson.Id]=prize
+end
 local cardScale=Instance.new("UIScale",card)
 local layoutScale=1
 local expansion=Instance.new("NumberValue")
@@ -993,13 +1023,12 @@ updateCompletion=function()
 	if cancelLesson.Visible~=(canCancel==true) then layoutChanged=true end
 	cancelLesson.Visible=canCancel==true
 	summary.Visible=current~=nil
-	summaryPrize.Visible=summary.Visible
+	for id,prizeCard in summaryPrizes do prizeCard.Visible=current~=nil and activeLesson==id end
 	list.Visible=not summary.Visible and not requirementsLesson
 	showRequirements(requirementsLesson,values)
 	if layoutChanged then layoutCompletion() end
 	if current then
 		summary.Text=current.Description
-		summaryPrize.Text="Prize: "..current.Prize
 	end
 	local ownsRun=Progression.Level(player,"Run")>0
 	local allDone=true
@@ -1022,7 +1051,7 @@ updateCompletion=function()
 		state.Row.AutoButtonColor=available==true
 		state.Row.BackgroundColor3=complete and Color3.fromHex("76592E") or unmet and Color3.fromHex("82513B") or (available or active) and Color3.fromHex("416C4A") or Color3.fromHex("465053")
 		local action=complete and "Completed" or active and "In progress" or not available and "Locked" or unmet and "View requirements" or (price and phase=="Buy" and (Catalog.FormatCoins(price).." coins to start") or "Available")
-		state.Status.Text=action.." · Prize: "..lesson.Prize
+		state.Status.Text=action
 	end
 	local mustChoose=mustChooseBasic()
 	skip.Visible=not current and not requirementsLesson and mustChoose and not coinsPending and not prize

@@ -507,6 +507,8 @@ The coin balance opens the gold chest offers; both small and large chests can be
 
 ## Farm action controls and upgrade pacing (5 December 2026)
 
+Tutorial rewards appear in gold cards on the right of each lesson and its active description, with an icon and the reward name or amount.
+
 The farm action button handles Harvest and Plant, plus plot purchases and boulder clearing. A separate held-item button handles eating, drinking, watering and clearing crops. Desktop uses E for the farm action and R for the item. Gamepad uses X and L1 respectively. F and gamepad Y remain available for assigning farmers. Both controls are available on touch, so a player holding a drink can harvest or drink while standing on a ready crop.
 
 The Farmer button sits directly below the farm action button on desktop and lower along the touch control arc, beyond the held-item button.
