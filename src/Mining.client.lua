@@ -738,12 +738,12 @@ RunService.RenderStepped:Connect(function()
  if Config.FarmMode then
   local itemTouch=ContextActionService:GetButton("FarmItemUse")
   if itemTouch then
-   UI.TouchActionAroundJump(ContextActionService,"FarmItemUse",175,98,not desktopInput and itemAction~=nil)
+   UI.TouchActionAroundJump(ContextActionService,"FarmItemUse",165,94,not desktopInput and itemAction~=nil)
    ContextActionService:SetTitle("FarmItemUse",itemAction and itemAction.Title or "")
   end
   local farmTouch=ContextActionService:GetButton("MineOre")
   if farmTouch then
-   UI.TouchActionAroundJump(ContextActionService,"MineOre",135,98,not desktopInput)
+   UI.TouchActionAroundJump(ContextActionService,"MineOre",125,94,not desktopInput)
   local actionAvailable=selectedFarmAction and selectedActionAvailable or not selectedFarmAction and toolAction~=nil
   local touchTint=actionAvailable and Color3.new(1,1,1) or Color3.fromRGB(150,155,162)
   farmTouch.ImageColor3=touchTint
@@ -827,7 +827,7 @@ if Config.FarmMode then
  ContextActionService:SetTitle("FarmItemUse","")
 end
 ContextActionService:SetTitle("MineOre",Config.FarmMode and "" or "Mine")
-if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,"MineOre",135,98,false)
+if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,"MineOre",125,94,false)
 else ContextActionService:SetPosition("MineOre",UDim2.fromScale(0.75,0.65)) end
 player:GetAttributeChangedSignal("LocalCancelFarmRow"):Connect(function()
  if rowPhase then endFarmAction() end
