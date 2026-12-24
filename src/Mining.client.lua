@@ -214,12 +214,12 @@ local function farmActionTarget(action,character,tool,plotId)
  end
 	local tutorial=farmTutorialState()
 	if action==macheteAction or action==axeAction then
-		return tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and canClearCrop(tile,farm,action)
+		return tutorial.Tutorial==FarmTutorial.Complete and not FarmTutorial.BlocksFarmWork(tutorial) and canClearCrop(tile,farm,action)
 	end
  local now=workspace:GetServerTimeNow()
  if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) end
  if action==waterAction then
-  return tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal
+  return tutorial.Tutorial==FarmTutorial.Complete and not FarmTutorial.BlocksFarmWork(tutorial)
    and tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now)~=nil
  end
  if action==plantAction then

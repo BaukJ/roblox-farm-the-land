@@ -243,6 +243,28 @@ do
 end
 print("PASS: advanced farming requirements, cancellation, row order, resume and one-time prize")
 
+do
+	local data={Farmers={},FarmerPlots={}}
+	Tutorial.Adopt(data)
+	assert(not Tutorial.SelectGoal(data,"Farmers",nil,{Rebirths=0,FarmerReady=1}))
+	assert(not Tutorial.SelectGoal(data,"Farmers",nil,{Rebirths=1,FarmerReady=0}))
+	local ready={Rebirths=1,FarmerReady=1}
+	assert(Tutorial.SelectGoal(data,"Farmers",nil,ready))
+	assert(Tutorial.GoalPhase(data)=="Hire" and not Tutorial.BlocksFarmWork(data))
+	assert(Tutorial.CanBuy(data,"Wheat") and Tutorial.CanPlant(data,"Seed","Wheat",true) and Tutorial.CanHarvest(data,"Wheat",true))
+	data.Farmers.Hand=1
+	assert(Tutorial.GoalPhase(data)=="Assign")
+	data.FarmerPlots["1001"]=true
+	assert(Tutorial.GoalPhase(data)=="Sell")
+	assert(Tutorial.CancelGoal(data) and not Tutorial.FarmerSold(data))
+	assert(data.Farmers.Hand==1 and data.FarmerPlots["1001"])
+	assert(Tutorial.SelectGoal(data,"Farmers",nil,ready) and Tutorial.GoalPhase(data)=="Sell")
+	assert(Tutorial.FarmerSold(data) and not Tutorial.FarmerSold(data) and not Tutorial.CancelGoal(data))
+	assert(Tutorial.ClaimItem(data)=="SuperBoost" and Tutorial.ClaimItem(data)==nil)
+	assert(not Tutorial.SelectGoal(data,"Farmers",nil,ready))
+end
+print("PASS: farmers tutorial entry, existing hires, farming access, cancellation and one-time prize")
+
 local function fakeTile(attrs)
 	return {GetAttribute=function(_,key) return attrs[key] end}
 end

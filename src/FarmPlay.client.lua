@@ -13,6 +13,7 @@ local Plots=require(Shared.FarmPlots)
 local Catalog=require(Shared.FarmCatalog)
 require(Shared.FarmViewLayout).Register(Plots,Catalog)
 local Tutorial=require(Shared.FarmTutorial)
+local FarmerCatalog=require(Shared.FarmerCatalog)
 local TutorialCard=require(Shared.TutorialCard)
 local Audio=require(Shared.Audio)
 local Progression=require(Shared.Progression)
@@ -651,11 +652,18 @@ local function tutorialBlocked()
 end
 local menuOpen=false
 local requirementsLesson
+local function farmhandPrice()
+	return FarmerCatalog.HireCost(FarmerCatalog.ById.Hand,0,player:GetAttribute("FarmerDiscount_Hand"))
+end
+
 local function requirementValues()
 	local stats=player:FindFirstChild("leaderstats")
 	local cash=stats and stats:FindFirstChild("Cash")
+	local coins=cash and cash.Value or 0
 	return {
-		Coins=cash and cash.Value or 0,
+		Coins=coins,
+		Rebirths=player:GetAttribute("Rebirths") or 0,
+		FarmerReady=((player:GetAttribute("FarmersHired") or 0)>0 or coins>=farmhandPrice()) and 1 or 0,
 		ClearTiles=player:GetAttribute("FarmTutorialClearFirstRow") or 0,
 		BagSpace=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)),
 	}
@@ -753,6 +761,7 @@ local checkRows={}
 local function showRequirements(lesson,values)
 	checklist.Visible=lesson~=nil
 	if not lesson then return end
+	checklist.Size=UDim2.fromOffset(492,18+32*#lesson.Requirements)
 	for index,requirement in lesson.Requirements do
 		local row=checkRows[index]
 		if not row then
@@ -780,7 +789,7 @@ expansion.Value=0
 local renderExpansion
 local function layoutCompletion()
 	local viewport=completion.Gui.AbsoluteSize
-	local height=checklist.Visible and 239 or summary.Visible and 198 or math.clamp(viewport.Y-18,370,478)
+	local height=checklist.Visible and (125+checklist.Size.Y.Offset) or summary.Visible and 198 or math.clamp(viewport.Y-18,370,478)
 	card.Size=UDim2.fromOffset(540,height)
 	completion.Title.Position=UDim2.fromOffset(24,8)
 	completion.Title.Size=UDim2.new(1,-48,0,42);completion.Title.TextSize=25
@@ -991,10 +1000,12 @@ stamp.Size=UDim2.fromScale(1,1);stamp.BackgroundTransparency=1;stamp.Text="★";
 stamp.TextColor3=Color3.fromRGB(160,91,20);stamp.TextScaled=true;stamp.Parent=coinEmblem
 local prizeEmblems={}
 for _,item in Tutorial.ItemPrizes do
-	local emblem=UI.Preview(coinCard.Card,item)
-	emblem.AnchorPoint=Vector2.new(.5,0)
-	emblem.Visible=false
-	prizeEmblems[item]=emblem
+	if not prizeEmblems[item] then
+		local emblem=UI.Preview(coinCard.Card,item)
+		emblem.AnchorPoint=Vector2.new(.5,0)
+		emblem.Visible=false
+		prizeEmblems[item]=emblem
+	end
 end
 coinCard.BindLayout(function()
 	local short=coinCard.Gui.AbsoluteSize.Y<450
@@ -1140,11 +1151,16 @@ worldHighlight.Parent=workspace
 
 local function coachOptionalLesson(lesson,phase,visible,goal,shop)
 	local control
-	local optional=lesson=="Energy" or lesson=="Upgrades" or lesson=="AdvancedFarming"
+	local optional=lesson=="Energy" or lesson=="Upgrades" or lesson=="AdvancedFarming" or lesson=="Farmers"
 	if optional and not modalOwned then
 		local shopGui=player.PlayerGui:FindFirstChild("GameInterface")
 		local mode=player:GetAttribute("LocalMenuMode")
-		if phase=="Buy" and lesson=="Energy" and mode=="Items" and shopGui then
+		if phase=="Hire" and lesson=="Farmers" and mode=="Farmers" and shopGui then
+			control=shopGui:FindFirstChild("Hire_Hand",true)
+		elseif phase=="Assign" and lesson=="Farmers" and visible then
+			local button=Input.PreferredInput==Enum.PreferredInput.Touch and Actions:GetButton("AssignFarmer") or farmerButton
+			if button and button.Visible then control=button end
+		elseif phase=="Buy" and lesson=="Energy" and mode=="Items" and shopGui then
 			control=shopGui:FindFirstChild("BuyBread",true) or shopGui:FindFirstChild("ItemCategory_Food",true)
 				or shopGui:FindFirstChild("BackToItemCategories",true)
 		elseif phase=="Buy" and lesson=="Upgrades" and mode=="Temple" and shopGui then
@@ -1185,6 +1201,29 @@ local function nextGoal(own,root)
 				if visible and root then goal=Route.RestBench(world,root.Position) end
 			else
 				goalText.Text="Bread boosts recovery."
+			end
+		elseif chosenGoal=="Farmers" then
+			if phase=="Hire" then
+				goalText.Text="Hire a Farmhand at Farmers · "..Catalog.FormatCoins(farmhandPrice()).." coins."
+				if visible then shop="FarmersShop" end
+			elseif phase=="Assign" then
+				local distance=math.huge
+				if visible and own and root then
+					for _,tile in own:GetChildren() do
+						if tile:IsA("BasePart") and tile:GetAttribute("FarmerCrop") then
+							local range=(tile.Position-root.Position).Magnitude
+							if range<distance then goal,distance=tile,range end
+						end
+					end
+				end
+				local input=Input.PreferredInput
+				local control=input==Enum.PreferredInput.Touch and "Tap Farmer" or input==Enum.PreferredInput.Gamepad and "Press Y" or "Press F or click Farmer"
+				goalText.Text=goal and ("Stand on a crop. "..control.." to assign it.")
+					or "Plant a crop so your farmer has something to harvest."
+			elseif player:GetAttribute("FarmersOnStrike") then
+				goalText.Text="Earn enough coins to pay your farmers' wages."
+			else
+				goalText.Text="Wait for your farmer to harvest and take the crop to Sell."
 			end
 		elseif chosenGoal=="AdvancedFarming" then
 			local progress=player:GetAttribute("FarmTutorialAdvancedFarmingProgress") or 0
