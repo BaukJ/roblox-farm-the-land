@@ -26,7 +26,18 @@ try {
             'PASS: src/core matches roblox-core main'
         }
         'Pull' { Invoke-Git subtree pull --prefix=$prefix $remote main -m 'Pull roblox-core' }
-        'Push' { Invoke-Git subtree push --prefix=$prefix $remote main }
+        'Push' {
+            # Farm and the imported core history repeat the same initial join
+            # trailers. Rebuild the split using the shared commits as anchors.
+            Invoke-Git fetch --quiet $remote main
+            $base = Invoke-Git rev-parse FETCH_HEAD
+            $split = Invoke-Git subtree split --quiet --prefix=$prefix --ignore-joins --onto=$base
+            if ((Invoke-Git rev-parse "${split}^{tree}") -ne (Invoke-Git rev-parse "HEAD:$prefix")) {
+                throw 'The exported tree differs from src/core.'
+            }
+            Invoke-Git merge-base --is-ancestor $base $split
+            Invoke-Git push $remote "${split}:refs/heads/main"
+        }
     }
 } finally {
     Pop-Location
